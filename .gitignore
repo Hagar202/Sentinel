@@ -13,3 +13,5 @@ node_modules/
 # no license to share these: python scripts/get_data.py downloads them
 datasets/arabic_product_reviews.csv
 datasets/arabic_sentiment_lexicon.csv
+# test emails of python -m sentinel.eval: python scripts/get_data.py --eval downloads them
+datasets/fresh/

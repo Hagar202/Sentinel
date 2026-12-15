@@ -1,0 +1,13 @@
+{
+  "sentinel/checks.py": "7e6710e608b995868411c59a1f1702dd69b4bee8e8bd0e4f7a6b5736d2b8322b",
+  "sentinel/email_reader.py": "e2d26cafc4b8ac40e76cefd7359a9b5635a64d9a01115765fca4b48ded277956",
+  "models/model.pkl": "d91a024c0df72f65f6110e10ba9dd520e8fc003bac9702725f3f5d7822652c48",
+  "models/vectorizer.pkl": "71edfda44989fe4b59f01c25e14ec86fad71d070e0a2724b3d98407829a339fa",
+  "phishing_score": 6,
+  "suspicious_score": 3,
+  "company": [
+    "sentinel-demo.com",
+    "Ahmed Hassan",
+    "Mona Fathy"
+  ]
+}
