@@ -31,9 +31,19 @@ TOPICS = {
 WONT_BUY_AGAIN = ["لا انصح", "لا أنصح", "لانصح", "مش هشتري", "لن اشتري", "لن أشتري", "ندمت", "خسارة", "لا تشتري", "لن اتعامل"]
 
 
+class MissingData(FileNotFoundError):
+    """A dataset that is not in the repo (no license to share it) and was not downloaded yet."""
+
+
 # ---------- 1. Get the data ----------
+def read_data(path):
+    if not path.exists():
+        raise MissingData(f"datasets/{path.name} is missing. Download it with:  python scripts/get_data.py")
+    return pd.read_csv(path)
+
+
 def load_reviews():
-    reviews = pd.read_csv(REVIEWS).dropna(subset=["text"])
+    reviews = read_data(REVIEWS).dropna(subset=["text"])
     reviews["text"] = reviews["text"].astype(str)
     reviews["sentiment"] = reviews["polarity"].map({1: "positive", 0: "neutral", -1: "negative"})
     return reviews
@@ -41,7 +51,7 @@ def load_reviews():
 
 def load_lexicon():
     """Arabic sentiment words: {'روعه': 1, 'رديئه': -1, ...}"""
-    lexicon = pd.read_csv(LEXICON)
+    lexicon = read_data(LEXICON)
     return dict(zip(lexicon["ngram"].astype(str), lexicon["polarity"]))
 
 

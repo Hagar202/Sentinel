@@ -11,7 +11,7 @@ from pathlib import Path
 import pandas as pd
 from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -26,11 +26,16 @@ from sentinel.orchestrator import build_graph, handle_event
 from sentinel.phishing_agent import analyze_email
 from sentinel.reporter import daily_brief, send_email
 from sentinel.results import action_label
-from sentinel.voc_agent import TOPICS, find_topics, load_reviews, wont_buy_again
+from sentinel.voc_agent import MissingData, TOPICS, find_topics, load_reviews, wont_buy_again
 
 app = FastAPI(title="Sentinel API", description="AI Operations Command Center: 4 agents behind one API.",
               version="1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+
+@app.exception_handler(MissingData)
+def missing_data(request, error):
+    return JSONResponse({"detail": str(error)}, status_code=503)
+
 
 DEMO_DIR = config.ROOT / "samples"
 AGENTS = ["Phishing Triage", "Incident Commander", "Cost Watchdog", "Arabic VoC"]
@@ -128,7 +133,10 @@ def run_all():
     for path in emails:
         handle_event("email", {"raw_email": path.read_bytes(), "reported_by": REPORTER})
     for event in ["incident", "cost", "feedback"]:
-        handle_event(event)
+        try:
+            handle_event(event)
+        except MissingData:          # the Arabic reviews are not downloaded: the other agents still run
+            pass
     return overview()
 
 
@@ -355,7 +363,7 @@ BRIEF_CACHE = {}
 def brief(admin: bool = Depends(is_admin)):
     """The LLM writes the brief once per new result (not on every page visit), and only for a logged-in user.
     Other visitors get the saved brief, or one without the LLM."""
-    key = len(memory.todays_results())
+    key = tuple((r["id"], *(a["status"] for a in r["actions"])) for r in memory.todays_results())     # new result or new decision
     if key not in BRIEF_CACHE:
         if not admin:
             subject, html = daily_brief(use_llm=False)

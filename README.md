@@ -142,10 +142,11 @@ The web app has 9 pages: Overview, Approvals, Phishing, Incidents, Costs, Arabic
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
+python scripts/get_data.py         # downloads the Arabic reviews (no license to share them here)
 cp .env.example .env               # Windows: copy .env.example .env
                                    # then set ADMIN_TOKEN in .env: the web app's login
 
-pytest -q                          # 38 tests, no API key needed
+pytest -q                          # no API key needed
 python main.py                     # runs all four agents in the terminal
 uvicorn api.main:app --reload      # the web app
 ```

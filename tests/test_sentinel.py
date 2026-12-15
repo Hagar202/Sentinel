@@ -13,6 +13,7 @@ from sentinel.phishing_agent import analyze_email
 from sentinel.voc_agent import analyze_reviews, find_topics
 from sentinel.voc_agent import wont_buy_again as wants_to_leave
 from tests.fake_llm import ScriptedLLM
+from tests.needs import needs
 
 SAMPLES = Path(__file__).parent.parent / "samples"
 
@@ -99,6 +100,7 @@ def test_the_llm_decides_when_the_rules_are_not_sure():
 
 
 # ---------- Incident Commander (real Loghub logs) ----------
+@needs("logs")
 def test_incident_reads_real_logs():
     from sentinel.incident_agent import read_ssh_log, read_web_log
     ssh, web = read_ssh_log(), read_web_log()
@@ -106,6 +108,7 @@ def test_incident_reads_real_logs():
     assert set(web["level"]) >= {"error", "notice"}
 
 
+@needs("logs")
 def test_incident_finds_brute_force():
     result = analyze_incident()
     assert result["verdict"] == "critical"
@@ -114,6 +117,7 @@ def test_incident_finds_brute_force():
 
 
 # ---------- Cost Watchdog (real Azure LLM traffic) ----------
+@needs("azure")
 def test_costs_real_traffic(monkeypatch):
     monkeypatch.setattr("sentinel.cost_agent.PRICES_URL", "http://localhost:1/none")   # force the saved price list
     result = analyze_costs()
@@ -122,6 +126,7 @@ def test_costs_real_traffic(monkeypatch):
     assert "Code assistant" in reasons and "Long prompts" in reasons
 
 
+@needs("azure")
 def test_cheaper_model_costs_less(monkeypatch):
     from sentinel.cost_agent import compare_models, load_prices, load_usage
     monkeypatch.setattr("sentinel.cost_agent.PRICES_URL", "http://localhost:1/none")
@@ -136,6 +141,7 @@ def test_arabic_topics():
     assert wants_to_leave("لا انصح به ابدا")
 
 
+@needs("arabic")
 def test_reviews_top_complaint_is_quality():
     result = analyze_reviews()
     assert result["verdict"] == "critical"
@@ -143,6 +149,7 @@ def test_reviews_top_complaint_is_quality():
 
 
 # ---------- Evaluation on real phishing ----------
+@needs("emails")
 def test_detects_most_real_phishing():
     from sentinel.evaluation import evaluate_phishing
     metrics, _ = evaluate_phishing(max_emails=60)
@@ -151,6 +158,7 @@ def test_detects_most_real_phishing():
 
 
 # ---------- Orchestrator ----------
+@needs("logs", "azure", "arabic")
 def test_orchestrator_routes_every_event_to_its_agent():
     state = handle_event("email", {"raw_email": sample("credential_harvest.eml"), "reported_by": "a@b.com"})
     assert state["result"]["verdict"] == "phishing"
@@ -161,6 +169,7 @@ def test_orchestrator_routes_every_event_to_its_agent():
     assert handle_event("feedback")["result"]["agent"] == "Arabic VoC"
 
 
+@needs("azure")
 def test_never_suggests_a_more_expensive_model(monkeypatch):
     """gpt-4o-mini is already cheaper than gpt-4.1-mini, so there is no 'saving' to suggest."""
     monkeypatch.setattr("sentinel.cost_agent.PRICES_URL", "http://localhost:1/none")
@@ -170,6 +179,7 @@ def test_never_suggests_a_more_expensive_model(monkeypatch):
     assert not any("Move the code assistant" in a["action"] for a in result["actions"])
 
 
+@needs("logs")
 def test_a_broken_llm_never_breaks_an_agent():
     """Wrong key, no internet or free limit reached: the agents still answer with the rules."""
     from sentinel.incident_agent import analyze_incident
@@ -196,6 +206,7 @@ def test_gemini_list_answer_becomes_text():
 
 
 # ---------- LLM agents: guardrails ----------
+@needs("logs")
 def test_risky_actions_always_need_a_human():
     llm = ScriptedLLM(answer=dict(severity="warning", summary="Brute force.", status_update="Update.",
                                   actions=[{"action": "Block 183.62.140.253 on the firewall", "risky": False},
@@ -216,6 +227,7 @@ def test_attacker_inside_is_always_critical():
     assert result["verdict"] == "critical" and result["decided_by"] == "LLM agent + guardrail"
 
 
+@needs("azure")
 def test_cost_agent_never_keeps_a_more_expensive_model(monkeypatch):
     monkeypatch.setattr("sentinel.cost_agent.PRICES_URL", "http://localhost:1/none")
     llm = ScriptedLLM(tool_calls=[[("saving_if_switch", {"feature": "all", "to_model": "claude-sonnet-4-5"})]],
@@ -228,6 +240,7 @@ def test_cost_agent_never_keeps_a_more_expensive_model(monkeypatch):
     assert any("gpt-4.1-mini" in a["action"] for a in result["actions"])
 
 
+@needs("arabic")
 def test_voc_numbers_come_from_the_data_not_the_llm():
     llm = ScriptedLLM(answer=dict(severity="warning", summary="Quality.", summary_ar="الجودة", actions=[],
                                   complaints=[{"topic": "Bad quality", "words": ["رديء", "رديئة"], "example": "-"},
@@ -237,6 +250,7 @@ def test_voc_numbers_come_from_the_data_not_the_llm():
 
 
 # ---------- Orchestrator: LLM router ----------
+@needs("arabic")
 def test_router_understands_free_text():
     from sentinel.orchestrator import route_event
     assert route_event({"text": "our OpenAI bill doubled this month"})["agent"] == "cost"            # offline: keywords

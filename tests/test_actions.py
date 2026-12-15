@@ -14,6 +14,7 @@ from sentinel.incident_agent import analyze_incident
 from sentinel.orchestrator import handle_event
 from sentinel.phishing_agent import LEVEL, analyze_email
 from tests.fake_llm import ScriptedLLM
+from tests.needs import needs
 
 TOKEN = "test-token-that-is-long-enough"
 client = TestClient(app, headers={"Authorization": f"Bearer {TOKEN}"})
@@ -118,6 +119,7 @@ def test_labels_say_what_really_happened():
     assert labels(memory.all_results()[0])[DELETE] == "Approved (not executed: dry run)"
 
 
+@needs("logs")
 def test_nothing_is_called_done_when_nothing_ran():
     result = handle_event("email", {"raw_email": phishing_email(1)})["result"]       # nobody to reply to
     assert labels(result)["Reply to the employee who reported it"] == "Suggested"

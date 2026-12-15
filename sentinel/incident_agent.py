@@ -2,8 +2,8 @@
 how serious it is -> write the plan and the status update for the on-call engineer.
 
 Data: real logs from Loghub (an SSH server under attack, and an Apache web server).
-The LLM investigates with tools and follows the incident runbook (RAG). Guardrails: an attacker who logged in is
-always critical, and every risky action (block, reset, roll back...) waits for a human approval.
+The LLM investigates with tools and follows the incident runbook (RAG). Guardrails: the severity is never lower than
+the rules' severity (an attacker who logged in is always critical), and every risky action (block, reset, roll back...) waits for a human approval.
 """
 import re
 from typing import Literal
@@ -50,6 +50,9 @@ def read_web_log(path=WEB_LOG):
     table = pd.DataFrame(rows)
     table["minute"] = table["time"].str[:16]                  # "Sun Dec 04 04:47"
     return table
+
+
+LEVEL = {"ok": 0, "warning": 1, "critical": 2}
 
 
 def decide(score):
@@ -191,12 +194,18 @@ def analyze_incident(ssh=None, web=None, llm=None, use_llm=True, remember=True):
             report, steps = run_agent(llm, SYSTEM_PROMPT, task, make_tools(ssh, web), IncidentReport)
             verdict, summary, decided_by = report.severity, report.summary, "LLM agent"
             extra.update(llm_verdict=report.severity, status_update=report.status_update)
-            actions = [{"action": "Page the on-call engineer", "needs_approval": False, "email": "team"}] if verdict != "ok" else []
+            rule_actions = actions
+            actions = rule_actions[:1] if verdict != "ok" else []             # page the on-call engineer
             actions += [{"action": a.action, "needs_approval": needs_approval(a)} for a in report.actions[:5]]
-            # C. Guardrail: an attacker inside is ALWAYS critical
-            if len(broke_in) and verdict != "critical":
-                verdict, decided_by = "critical", "LLM agent + guardrail"
-                summary += " [Guardrail: an attacking IP logged in successfully, so this is critical.]"
+            # C. Guardrail: never less severe than the rules (an attacker inside is 5+ points = always critical)
+            at_least = extra["rules_verdict"]
+            if LEVEL[verdict] < LEVEL[at_least]:
+                if verdict == "ok":          # the LLM saw no problem: bring back the rules' next steps
+                    actions = rule_actions + actions
+                verdict, decided_by = at_least, "LLM agent + guardrail"
+                why = "an attacking IP logged in successfully" if len(broke_in) else f"the rule checks found {score} points of evidence"
+                summary += f" [Guardrail: {why}, so this is {at_least}.]"
+                extra["status_update"] = f"{at_least.upper()}: " + "; ".join(f["reason"] for f in findings)   # not the LLM's calmer text
         except Exception as error:          # wrong key, no internet, free limit reached -> keep the rule-based answer
             summary += f" (LLM not used: {type(error).__name__}: {str(error)[:160]})"
 

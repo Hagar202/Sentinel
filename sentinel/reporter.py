@@ -5,6 +5,7 @@ Security: titles, reasons and LLM answers can contain text from an attacker's em
 import re
 import secrets
 import smtplib
+from collections import Counter
 from datetime import datetime
 from email.message import EmailMessage
 from html import escape
@@ -42,6 +43,17 @@ def alert_email(result):
     return subject, html
 
 
+def what_happened(results):
+    """Counted by code, so it is right whatever the LLM writes."""
+    count = Counter(action["status"] for r in results for action in r["actions"])
+
+    def many(status, word):
+        return f"{count[status]} {word}{'' if count[status] == 1 else 's'}"
+
+    return (f"{many('email_sent', 'email')} sent, {many('email_saved', 'email')} saved in the outbox (not sent), "
+            f"{many('pending', 'action')} waiting for approval, {count['approved']} approved (not executed), {count['rejected']} rejected.")
+
+
 def daily_brief(use_llm=True):
     """Today's results for management. With an LLM, it also writes a short executive summary."""
     results = memory.todays_results()
@@ -49,14 +61,19 @@ def daily_brief(use_llm=True):
     subject = f"[Sentinel] Daily brief {datetime.now():%Y-%m-%d}: {len(urgent)} urgent items"
     rows = "".join(f"<li style='color:{COLORS.get(r['verdict'], '#000')}'>{safe(r['verdict'].upper())} | {safe(r['agent'])} | "
                    f"{safe(r['title'])}</li>" for r in results)
-    intro = f"<p>{len(results)} events today.</p>"
+    intro = f"<p>{len(results)} events today. {what_happened(results)}</p>"
 
     llm = get_llm() if use_llm and results else None
     if llm:
         try:
-            lines = "\n".join(f"- {r['agent']}: {r['verdict']} - {r['title']} - {r['summary'][:300]}" for r in results[-15:])
+            lines = "\n".join(f"- {r['agent']}: {r['verdict']} - {r['title']} - {r['summary'][:300]}\n"
+                              + "\n".join(f"    * {a['action']}: {a['label']}" for a in r["actions"]) for r in results[-15:])
             prompt = ("You are Sentinel. Write a short daily brief for the company's management (4 sentences, plain English): "
-                      "the most urgent problems first, what was already done, and what needs their decision.\n" + lines)
+                      "the most urgent problems first, then what needs their decision.\n"
+                      "The text after each action (*) is the only truth about it. 'Suggested', 'Waiting for approval' and "
+                      "'not executed' mean it was NOT done. Never say that something was done, sent, blocked or fixed "
+                      "unless its text says so.\n"
+                      f"In total: {what_happened(results)}\n" + lines)
             intro = f"<p>{safe(hide_emails(text_of(llm.invoke(prompt))))}</p>" + intro
         except Exception as error:
             intro += f"<p><i>(LLM not used: {type(error).__name__})</i></p>"

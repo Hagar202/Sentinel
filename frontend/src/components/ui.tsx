@@ -118,7 +118,7 @@ export function useAction() {
 export function useData<T>(load: () => Promise<T>, deps: unknown[] = []) {
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const reload = () => load().then(setData).catch((e) => setError(String(e)));
+  const reload = () => load().then(setData).catch((e) => { setError(String(e)); showError(e); });
   useEffect(() => { reload(); }, deps); // eslint-disable-line react-hooks/exhaustive-deps
   return { data, error, reload, setData };
 }

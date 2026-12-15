@@ -26,7 +26,7 @@ git push -u origin main
 2. **New → Web Service** → pick the `sentinel` repository.
 3. Fill in:
    - Language: **Python 3**
-   - Build command: `pip install -r requirements.txt`
+   - Build command: `pip install -r requirements.txt && python scripts/get_data.py`
    - Start command: `uvicorn api.main:app --host 0.0.0.0 --port $PORT`
    - Instance type: **Free**
 4. **Environment variables** (this replaces `.env` on the server):

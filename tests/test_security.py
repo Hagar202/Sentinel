@@ -10,6 +10,7 @@ from sentinel import config, memory
 from sentinel.orchestrator import alert_node
 from sentinel.reporter import alert_email, daily_brief, send_email
 from sentinel.results import make_result
+from tests.needs import needs
 
 TOKEN = "test-token-that-is-long-enough"
 LOGIN = {"Authorization": f"Bearer {TOKEN}"}
@@ -190,6 +191,7 @@ def test_only_a_logged_in_user_makes_the_llm_write_the_brief(monkeypatch):
     assert used == [False, True]
 
 
+@needs("logs")
 def test_llm_endpoints_share_one_rate_limit(monkeypatch):
     from api import security
     monkeypatch.setattr(config, "LLM_RATE_LIMIT", 2)
