@@ -1,0 +1,3 @@
+# Datasets stay byte for byte the same on every computer (no line ending changes)
+datasets/** -text
+*.pkl binary
