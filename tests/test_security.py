@@ -136,7 +136,7 @@ LLM_ENDPOINTS = [("/api/run-all", None), ("/api/ask", {"text": "our AI bill"}),
                  ("/api/phishing/analyze", {"name": "legit_internal.eml"}), ("/api/incident/run", None),
                  ("/api/costs/run", {"budget": 1}), ("/api/voc/run", None), ("/api/evaluation/llm", {"emails_each": 1}),
                  ("/api/reports/send", None)]
-PROTECTED = LLM_ENDPOINTS + [("/api/approvals", {"agent": "a", "action": "b", "decision": "approved"})]
+PROTECTED = LLM_ENDPOINTS + [("/api/approvals", {"id": 1, "decision": "approved"})]
 
 
 @pytest.mark.parametrize("path, body", PROTECTED)
@@ -163,7 +163,8 @@ def test_every_post_endpoint_is_protected():
 def test_the_right_token_works():
     assert client.get("/api/auth/check").status_code == 401
     assert client.get("/api/auth/check", headers=LOGIN).status_code == 200
-    body = {"agent": "a", "action": "b", "decision": "approved"}
+    memory.save(attack_result("x"))
+    body = {"id": client.get("/api/approvals").json()[0]["id"], "decision": "approved"}
     assert client.post("/api/approvals", json=body, headers=LOGIN).status_code == 200
     assert len(memory.decisions()) == 1
 

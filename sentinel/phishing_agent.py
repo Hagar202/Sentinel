@@ -2,7 +2,7 @@
 
 The LLM is the brain: it reads the reported email, DECIDES which tools to use (check the sender, a link, an attachment,
 the wording, my ML model, the sender's history, the company policy), reads the results, and gives the verdict.
-The rule checks also run on their own as a GUARDRAIL: strong evidence can never be called "safe",
+The rule checks also run on their own as a GUARDRAIL: the LLM can make the rules' verdict stricter, never weaker,
 even if an attacker tricks the LLM. No API key? The rules answer alone (offline mode).
 """
 from typing import Literal
@@ -19,6 +19,8 @@ from .results import make_result
 PHISHING_SCORE = 6     # rules: 6 points or more  -> phishing
 SUSPICIOUS_SCORE = 3   # rules: 3 to 5 points     -> suspicious
 LEVEL = {"safe": 0, "suspicious": 1, "phishing": 2}
+CAREFUL_REPLY = ("Thank you for reporting this email. Our checks found warning signs, so please do not click its links, open its "
+                 "attachments or reply to it. The security team will look at it.")
 
 SYSTEM_PROMPT = """You are Sentinel's phishing analyst. An employee reported a suspicious email.
 Investigate it with your tools before you decide: check the sender, every link, every attachment, the wording,
@@ -146,17 +148,20 @@ def analyze_email(raw_email, llm=None, use_llm=True, remember=True):
             answer, steps = run_agent(llm, SYSTEM_PROMPT, describe(email), make_tools(email), PhishingVerdict)
             verdict, summary, decided_by = answer.verdict, answer.summary, "LLM agent"
             extra.update(llm_verdict=answer.verdict, confidence=answer.confidence, reply_to_employee=answer.reply_to_employee)
-            # C. Guardrail: strong evidence (6+ points) or an attack on the AI can never become "safe" or "suspicious"
-            if (rules_verdict == "phishing" or injection) and LEVEL[verdict] < LEVEL["phishing"]:
-                verdict, decided_by = "phishing", "LLM agent + guardrail"
-                summary += f" [Guardrail: the rule checks found strong evidence ({score} points), so the verdict stays phishing.]"
+            # C. Guardrail: never less severe than the rules, and an attack on the AI is always phishing
+            at_least = "phishing" if injection else rules_verdict
+            if LEVEL[verdict] < LEVEL[at_least]:
+                if verdict == "safe":       # the LLM told the employee "it is safe": don't send that
+                    extra["reply_to_employee"] = CAREFUL_REPLY
+                verdict, decided_by = at_least, "LLM agent + guardrail"
+                summary += f" [Guardrail: the rule checks found evidence ({score} points), so the verdict stays {at_least}.]"
         except Exception as error:          # wrong key, no internet, free limit reached -> keep the rule-based answer
             summary += f" (LLM not used: {type(error).__name__}: {str(error)[:160]})"
 
     # D. What should happen next (risky actions always wait for a human)
-    actions = [{"action": "Reply to the employee who reported it", "needs_approval": False}]
+    actions = [{"action": "Reply to the employee who reported it", "needs_approval": False, "email": "employee"}]
     if verdict != "safe":
-        actions.append({"action": "Alert the security team", "needs_approval": False})
+        actions.append({"action": "Alert the security team", "needs_approval": False, "email": "team"})
     if verdict == "phishing":
         actions.append({"action": f"Block the domain {email['from_domain']}", "needs_approval": True})
         actions.append({"action": "Delete this email from all mailboxes", "needs_approval": True})

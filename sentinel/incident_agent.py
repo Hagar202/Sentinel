@@ -173,7 +173,7 @@ def analyze_incident(ssh=None, web=None, llm=None, use_llm=True, remember=True):
     verdict, steps, decided_by, extra = decide(score), [], "rules (offline)", {"rules_verdict": decide(score)}
     summary = (f"{len(failed)} failed SSH logins from {failed['ip'].nunique()} IPs; "
                f"{len(attackers)} look like brute-force attackers. Web server error rate {error_share:.0f}%.")
-    actions = [{"action": "Page the on-call engineer", "needs_approval": False}]
+    actions = [{"action": "Page the on-call engineer", "needs_approval": False, "email": "team"}]
     if len(attackers):
         actions.append({"action": f"Block the top {min(len(attackers), 5)} attacking IPs on the firewall "
                                   f"({', '.join(attackers.index[:5])})", "needs_approval": True})
@@ -191,7 +191,7 @@ def analyze_incident(ssh=None, web=None, llm=None, use_llm=True, remember=True):
             report, steps = run_agent(llm, SYSTEM_PROMPT, task, make_tools(ssh, web), IncidentReport)
             verdict, summary, decided_by = report.severity, report.summary, "LLM agent"
             extra.update(llm_verdict=report.severity, status_update=report.status_update)
-            actions = [{"action": "Page the on-call engineer", "needs_approval": False}] if verdict != "ok" else []
+            actions = [{"action": "Page the on-call engineer", "needs_approval": False, "email": "team"}] if verdict != "ok" else []
             actions += [{"action": a.action, "needs_approval": needs_approval(a)} for a in report.actions[:5]]
             # C. Guardrail: an attacker inside is ALWAYS critical
             if len(broke_in) and verdict != "critical":

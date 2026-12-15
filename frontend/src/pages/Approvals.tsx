@@ -6,8 +6,8 @@ export default function Approvals() {
   const waiting = useData(api.approvals);
   const log = useData(api.decisions);
 
-  const decide = async (agent: string, action: string, decision: "approved" | "rejected") => {
-    try { await api.decide(agent, action, decision); } catch (e) { return showError(e); }
+  const decide = async (id: number, decision: "approved" | "rejected") => {
+    try { await api.decide(id, decision); } catch (e) { showError(e); }      // reload anyway: someone else may have decided
     waiting.reload();
     log.reload();
   };
@@ -27,19 +27,19 @@ export default function Approvals() {
 
       {!waiting.data ? <Loading /> : waiting.data.length === 0 ? <Empty text="Nothing is waiting for approval." /> : (
         <div className="space-y-3">
-          {waiting.data.map((item, i) => (
-            <Card key={i}>
+          {waiting.data.map((item) => (
+            <Card key={item.id}>
               <div className="flex flex-wrap items-center gap-4">
                 <Badge verdict={item.verdict} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-xs text-muted">{item.agent} · {item.title}</div>
+                  <div className="text-xs text-muted">{item.agent} · {item.title} · {item.time}</div>
                   <div className="mt-1 flex items-center gap-2 font-medium"><Lock size={15} className="text-warn" />{item.action}</div>
                 </div>
-                <button onClick={() => decide(item.agent, item.action, "approved")}
+                <button onClick={() => decide(item.id, "approved")}
                         className="inline-flex items-center gap-1 rounded-xl bg-ok/15 px-4 py-2 text-sm font-medium text-ok hover:bg-ok/25">
                   <Check size={16} /> Approve
                 </button>
-                <button onClick={() => decide(item.agent, item.action, "rejected")}
+                <button onClick={() => decide(item.id, "rejected")}
                         className="inline-flex items-center gap-1 rounded-xl bg-danger/10 px-4 py-2 text-sm font-medium text-danger hover:bg-danger/20">
                   <X size={16} /> Reject
                 </button>
@@ -53,15 +53,16 @@ export default function Approvals() {
         {!log.data?.length ? <p className="text-sm text-muted">No decisions yet.</p> : (
           <table className="w-full text-sm">
             <thead className="text-left text-xs uppercase tracking-wider text-muted">
-              <tr><th className="pb-3">Time</th><th>Agent</th><th>Action</th><th>Decision</th></tr>
+              <tr><th className="pb-3">Time</th><th>Agent</th><th>About</th><th>Action</th><th>Decision</th></tr>
             </thead>
             <tbody>
               {log.data.map((d, i) => (
                 <tr key={i} className="border-t border-line">
                   <td className="py-3 pr-4 text-muted">{d.time}</td>
                   <td className="pr-4">{d.agent}</td>
+                  <td className="max-w-xs truncate pr-4 text-muted">{d.title || "–"}</td>
                   <td className="pr-4">{d.action}</td>
-                  <td className={d.decision === "approved" ? "text-ok" : "text-danger"}>{d.decision}</td>
+                  <td className={d.decision === "approved" ? "text-ok" : "text-danger"}>{d.label}</td>
                 </tr>
               ))}
             </tbody>

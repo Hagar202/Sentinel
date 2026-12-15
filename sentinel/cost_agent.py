@@ -211,7 +211,7 @@ def analyze_costs(usage=None, model=None, llm=None, use_llm=True, remember=True)
     verdict, steps, decided_by, extra = decide(score), [], "rules (offline)", {"rules_verdict": decide(score)}
     summary = (f"{len(usage):,} real requests in {hours * 60:.0f} minutes. On {model} that is about ${monthly:,.0f}/month. "
                f"Prices: {price_source}.")
-    actions = [{"action": "Send the cost report to the CTO", "needs_approval": False}]
+    actions = [{"action": "Send the cost report to the CTO", "needs_approval": False, "email": "team"}]
     if small_model_saving > 0:
         actions.append({"action": f"Move the code assistant to {config.CHEAP_MODEL}", "needs_approval": True})
     if long_cost_share >= 15:
@@ -228,7 +228,7 @@ def analyze_costs(usage=None, model=None, llm=None, use_llm=True, remember=True)
             report, steps = run_agent(llm, SYSTEM_PROMPT, task, make_tools(usage, model, prices, hours), CostReport)
             verdict, summary, decided_by = report.severity, report.summary, "LLM agent"
             extra["llm_verdict"] = report.severity
-            actions = [{"action": "Send the cost report to the CTO", "needs_approval": False}]
+            actions = [{"action": "Send the cost report to the CTO", "needs_approval": False, "email": "team"}]
             for a in report.actions[:5]:
                 if more_expensive(a.action, usage, model, prices):         # C. Guardrail: never a pricier model
                     decided_by = "LLM agent + guardrail"

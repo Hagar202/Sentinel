@@ -1,7 +1,7 @@
 // Shows any agent's result the same way: verdict, who decided, the agent's thinking (tool calls),
 // the rule evidence (guardrail), and the actions with Approve / Reject.
 import { useState } from "react";
-import { Brain, Check, Lock, MessageSquareReply, ShieldCheck, Wrench, X, Zap } from "lucide-react";
+import { Brain, Check, Lightbulb, Lock, MailCheck, MessageSquareReply, ShieldCheck, Wrench, X } from "lucide-react";
 import { api, Result } from "../api";
 import { Badge, Card, showError } from "./ui";
 
@@ -21,15 +21,17 @@ function DecidedBy({ value }: { value: string }) {
 }
 
 export default function ResultPanel({ result }: { result: Result }) {
-  const [decided, setDecided] = useState<Record<string, string>>({});
+  const [decided, setDecided] = useState<Record<number, { status: string; label: string }>>({});
   const findings = [...result.findings].sort((a, b) => b.points - a.points);
   const max = Math.max(3, ...findings.map((f) => Math.abs(f.points)));
   const extra = result.extra ?? {};
   const steps = result.steps ?? [];
 
-  const decide = async (action: string, decision: "approved" | "rejected") => {
-    try { await api.decide(result.agent, action, decision); } catch (e) { return showError(e); }
-    setDecided((d) => ({ ...d, [action]: decision }));
+  const decide = async (id: number, decision: "approved" | "rejected") => {
+    try {
+      const answer = await api.decide(id, decision);
+      setDecided((d) => ({ ...d, [id]: answer }));
+    } catch (e) { showError(e); }
   };
 
   return (
@@ -97,28 +99,31 @@ export default function ResultPanel({ result }: { result: Result }) {
 
       <Card title="Next steps" className="lg:col-span-2">
         <div className="space-y-3">
-          {result.actions.map((a) => (
-            <div key={a.action} className="rounded-xl border border-line bg-surface-2 p-3">
-              <div className="flex items-start gap-2 text-sm">
-                {a.needs_approval ? <Lock size={16} className="mt-0.5 shrink-0 text-warn" /> : <Zap size={16} className="mt-0.5 shrink-0 text-ok" />}
-                <span>{a.action}</span>
-              </div>
-              {!a.needs_approval && <div className="mt-1 pl-6 text-xs text-muted">Done automatically</div>}
-              {a.needs_approval && !decided[a.action] && (
-                <div className="mt-3 flex gap-2 pl-6">
-                  <button onClick={() => decide(a.action, "approved")}
-                          className="inline-flex items-center gap-1 rounded-lg bg-ok/15 px-3 py-1.5 text-xs font-medium text-ok hover:bg-ok/25">
-                    <Check size={14} /> Approve
-                  </button>
-                  <button onClick={() => decide(a.action, "rejected")}
-                          className="inline-flex items-center gap-1 rounded-lg bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger/20">
-                    <X size={14} /> Reject
-                  </button>
+          {result.actions.map((a) => {
+            const { status, label } = decided[a.id] ?? a;
+            const Icon = a.needs_approval ? Lock : status.startsWith("email") ? MailCheck : Lightbulb;
+            return (
+              <div key={a.id} className="rounded-xl border border-line bg-surface-2 p-3">
+                <div className="flex items-start gap-2 text-sm">
+                  <Icon size={16} className={`mt-0.5 shrink-0 ${a.needs_approval ? "text-warn" : status.startsWith("email") ? "text-ok" : "text-muted"}`} />
+                  <span>{a.action}</span>
                 </div>
-              )}
-              {decided[a.action] && <div className="mt-2 pl-6 text-xs font-medium text-accent">✓ {decided[a.action]}</div>}
-            </div>
-          ))}
+                <div className="mt-1 pl-6 text-xs text-muted">{label}</div>
+                {status === "pending" && (
+                  <div className="mt-3 flex gap-2 pl-6">
+                    <button onClick={() => decide(a.id, "approved")}
+                            className="inline-flex items-center gap-1 rounded-lg bg-ok/15 px-3 py-1.5 text-xs font-medium text-ok hover:bg-ok/25">
+                      <Check size={14} /> Approve
+                    </button>
+                    <button onClick={() => decide(a.id, "rejected")}
+                            className="inline-flex items-center gap-1 rounded-lg bg-danger/10 px-3 py-1.5 text-xs font-medium text-danger hover:bg-danger/20">
+                      <X size={14} /> Reject
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       </Card>
 

@@ -161,7 +161,7 @@ def analyze_reviews(reviews=None, llm=None, use_llm=True, remember=True):
     top = counts.index[0] if len(counts) else "none"
     summary = (f"{len(reviews):,} real Arabic reviews: {negative_share:.0f}% negative. "
                f"Top complaint: {top}. {len(leaving)} customers say they don't recommend the product.")
-    actions = [{"action": "Send the feedback report to the product manager", "needs_approval": False}]
+    actions = [{"action": "Send the feedback report to the product manager", "needs_approval": False, "email": "team"}]
     if len(counts):
         actions.append({"action": f"Open a quality ticket for '{top}' with the supplier", "needs_approval": True})
     if len(leaving):
@@ -184,7 +184,7 @@ def analyze_reviews(reviews=None, llm=None, use_llm=True, remember=True):
                     complaints.append({"topic": c.topic, "count": len(found), "words": c.words, "example": c.example})
             complaints.sort(key=lambda c: -c["count"])
             extra.update(llm_verdict=report.severity, summary_ar=report.summary_ar, complaints=complaints)
-            actions = [{"action": "Send the feedback report to the product manager", "needs_approval": False}]
+            actions = [{"action": "Send the feedback report to the product manager", "needs_approval": False, "email": "team"}]
             actions += [{"action": a.action, "needs_approval": needs_approval(a)} for a in report.actions[:5]]
         except Exception as error:          # wrong key, no internet, free limit reached -> keep the rule-based answer
             summary += f" (LLM not used: {type(error).__name__}: {str(error)[:160]})"

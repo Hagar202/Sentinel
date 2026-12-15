@@ -3,6 +3,7 @@
 Security: titles, reasons and LLM answers can contain text from an attacker's email, so everything goes through safe().
 """
 import re
+import secrets
 import smtplib
 from datetime import datetime
 from email.message import EmailMessage
@@ -66,7 +67,7 @@ def daily_brief(use_llm=True):
 def send_email(to, subject, html):
     if config.DRY_RUN or not config.SMTP_USER:
         config.OUTBOX_DIR.mkdir(parents=True, exist_ok=True)
-        path = config.OUTBOX_DIR / f"{datetime.now():%Y%m%d-%H%M%S-%f}.html"
+        path = config.OUTBOX_DIR / f"{datetime.now():%Y%m%d-%H%M%S-%f}-{secrets.token_hex(4)}.html"     # the random part keeps two emails of the same instant apart
         path.write_text(f"<p>To: {safe(to)}<br>Subject: {safe(subject)}</p>{html}", encoding="utf-8")
         return f"saved to outbox: {path.name}"
 

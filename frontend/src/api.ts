@@ -2,7 +2,7 @@
 import { askLogin, authHeader, logout } from "./auth";
 
 export type Finding = { reason: string; points: number };
-export type Action = { action: string; needs_approval: boolean };
+export type Action = { id: number; action: string; needs_approval: boolean; status: string; label: string };   // label = what really happened
 export type Step = { tool: string; input: Record<string, unknown>; result: string };
 export type Result = {
   agent: string;
@@ -75,8 +75,8 @@ export const api = {
   vocRun: () => post<Result>("/voc/run"),
 
   approvals: () => request<any[]>("/approvals"),
-  decide: (agent: string, action: string, decision: "approved" | "rejected") =>
-    post("/approvals", { agent, action, decision }),
+  decide: (id: number, decision: "approved" | "rejected") =>
+    post<{ id: number; status: string; label: string }>("/approvals", { id, decision }),
   decisions: () => request<any[]>("/decisions"),
 
   evaluation: () => request<any>("/evaluation"),

@@ -25,6 +25,7 @@ from sentinel.llm import get_llm
 from sentinel.orchestrator import build_graph, handle_event
 from sentinel.phishing_agent import analyze_email
 from sentinel.reporter import daily_brief, send_email
+from sentinel.results import action_label
 from sentinel.voc_agent import TOPICS, find_topics, load_reviews, wont_buy_again
 
 app = FastAPI(title="Sentinel API", description="AI Operations Command Center: 4 agents behind one API.",
@@ -283,18 +284,12 @@ def voc_run():
 # ---------- Approvals (human in the loop) ----------
 @app.get("/api/approvals")
 def approvals():
-    decided = {(d["agent"], d["action"]) for d in memory.decisions()}
-    latest = {}
-    for result in memory.all_results():
-        latest.setdefault(result["agent"], result)
-    return [{"agent": r["agent"], "verdict": r["verdict"], "title": r["title"], "action": a["action"]}
-            for r in latest.values() for a in r["actions"]
-            if a["needs_approval"] and (r["agent"], a["action"]) not in decided]
+    """Every action that waits for a human, from all results."""
+    return memory.pending_actions()
 
 
 class Decision(BaseModel):
-    agent: str
-    action: str
+    id: int           # the action's id, from GET /api/approvals
     decision: str     # approved | rejected
 
 
@@ -302,8 +297,12 @@ class Decision(BaseModel):
 def decide(decision: Decision):
     if decision.decision not in ["approved", "rejected"]:
         raise HTTPException(400, "decision must be 'approved' or 'rejected'")
-    memory.save_decision(decision.agent, decision.action, decision.decision)
-    return {"ok": True}
+    answer = memory.decide_action(decision.id, decision.decision)
+    if answer == "missing":
+        raise HTTPException(404, "No action with this id")
+    if answer == "not pending":
+        raise HTTPException(409, "This action is not waiting for a decision (already decided?)")
+    return {"id": decision.id, "status": decision.decision, "label": action_label(decision.decision)}
 
 
 @app.get("/api/decisions")

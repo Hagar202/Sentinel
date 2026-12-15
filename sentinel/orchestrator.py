@@ -10,7 +10,7 @@ from typing import Literal, TypedDict
 from langgraph.graph import END, START, StateGraph
 from pydantic import BaseModel, Field
 
-from . import config
+from . import config, memory
 from .cost_agent import analyze_costs
 from .incident_agent import analyze_incident
 from .llm import get_llm
@@ -105,6 +105,13 @@ def voc_node(state):
 
 
 # ---------- 3. Alerts ----------
+def mark_emailed(result, kind, message):
+    """The email went out: write on the matching action what really happened."""
+    for action in result["actions"]:
+        if action.get("email") == kind:
+            memory.set_status(action, "email_sent" if message.startswith("sent") else "email_saved")
+
+
 def alert_node(state):
     result = state["result"]
     messages = []
@@ -113,12 +120,14 @@ def alert_node(state):
     if employee:   # the LLM wrote a reply for the employee (or we use the summary)
         reply = result["extra"].get("reply_to_employee") or result["summary"]
         messages.append(send_email(employee, f"Your report: {result['verdict']}", f"<p>{safe(reply)}</p>"))
+        mark_emailed(result, "employee", messages[-1])
 
     if result["verdict"] in NEEDS_ALERT:
         team = {"Phishing Triage": config.SECURITY_TEAM_EMAIL, "Incident Commander": config.ONCALL_EMAIL,
                 "Cost Watchdog": config.CTO_EMAIL, "Arabic VoC": config.PRODUCT_EMAIL}[result["agent"]]
         subject, html = alert_email(result)
         messages.append(send_email(team, subject, html))
+        mark_emailed(result, "team", messages[-1])
 
     return {"messages": messages}
 
