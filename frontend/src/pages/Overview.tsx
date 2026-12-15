@@ -1,9 +1,8 @@
-import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { AlertTriangle, Bot, Clock, LayoutDashboard, Mail, MessagesSquare, Play, Server, Wallet, Zap } from "lucide-react";
 import { api } from "../api";
 import AskSentinel from "../components/AskSentinel";
-import { Badge, Button, Card, chart, Empty, Kpi, Loading, PageHeader, useData, VERDICT_COLOR } from "../components/ui";
+import { Badge, Button, Card, chart, Empty, Kpi, Loading, PageHeader, useAction, useData, VERDICT_COLOR } from "../components/ui";
 
 const AGENTS = [
   { name: "Phishing Triage", icon: Mail, data: "Real phishing emails" },
@@ -15,13 +14,9 @@ const VERDICTS = ["phishing", "critical", "suspicious", "warning", "safe", "ok"]
 
 export default function Overview() {
   const { data, setData, reload } = useData(api.overview);
-  const [running, setRunning] = useState(false);
+  const { busy: running, run } = useAction();
 
-  const runAll = async () => {
-    setRunning(true);
-    setData(await api.runAll());
-    setRunning(false);
-  };
+  const runAll = () => run(async () => setData(await api.runAll()));
 
   // Turn [{agent, verdict, events}] into one row per agent for the stacked bar chart
   const byAgent = AGENTS.map((a) => {

@@ -37,6 +37,10 @@ DRY_RUN = os.getenv("DRY_RUN", "true").lower() == "true"
 SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 
+# The web app: the admin token (login) and how many agent runs per minute the API allows
+ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "").strip()
+LLM_RATE_LIMIT = int(os.getenv("LLM_RATE_LIMIT", "10"))
+
 # Folders
 MODELS_DIR = ROOT / "models"
 KNOWLEDGE_DIR = ROOT / "knowledge"

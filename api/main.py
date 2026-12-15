@@ -3,17 +3,19 @@
 - Every page of the web app talks to Sentinel only through these endpoints.
 - Open http://localhost:8000/docs to try every endpoint in the browser.
 - The built React app (frontend/dist) is served at http://localhost:8000
+- Reading is public. Changing something or using the LLM needs the ADMIN_TOKEN (see api/security.py).
 """
 from functools import lru_cache
 from pathlib import Path
 
 import pandas as pd
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
+from api.security import file_inside, is_admin, need_login, need_login_and_quota
 from sentinel import config, memory
 from sentinel.cost_agent import compare_models, cost_of, load_prices, load_usage
 from sentinel.email_reader import read_email
@@ -88,6 +90,12 @@ def health():
             "monthly_budget": config.AI_MONTHLY_BUDGET}
 
 
+@app.get("/api/auth/check", dependencies=[Depends(need_login)])
+def check_login():
+    """The login screen asks this: is the token right?"""
+    return {"ok": True}
+
+
 @app.get("/api/system/graph")
 def graph():
     return {"mermaid": build_graph().get_graph().draw_mermaid()}
@@ -112,7 +120,7 @@ def overview():
     }
 
 
-@app.post("/api/run-all")
+@app.post("/api/run-all", dependencies=[Depends(need_login_and_quota)])
 def run_all():
     """Send one event of every type through the Orchestrator, on real data."""
     emails = sorted(PHISHING_DIR.glob("*.eml"))[:2] + sorted(DEMO_DIR.glob("*.eml"))   # few emails: the free LLM has a rate limit
@@ -128,7 +136,7 @@ class AskRequest(BaseModel):
     reported_by: str = REPORTER
 
 
-@app.post("/api/ask")
+@app.post("/api/ask", dependencies=[Depends(need_login_and_quota)])
 def ask(request: AskRequest):
     """Tell Sentinel what happened in plain words: the LLM router picks the agent, the agent investigates."""
     if not request.text.strip():
@@ -158,13 +166,13 @@ class AnalyzeRequest(BaseModel):
     name: str
 
 
-@app.post("/api/phishing/analyze")
+@app.post("/api/phishing/analyze", dependencies=[Depends(need_login_and_quota)])
 def analyze(request: AnalyzeRequest):
     raw = email_path(request.source, request.name).read_bytes()
     return handle_event("email", {"raw_email": raw, "reported_by": REPORTER})["result"]
 
 
-@app.post("/api/phishing/upload")
+@app.post("/api/phishing/upload", dependencies=[Depends(need_login_and_quota)])
 async def upload(file: UploadFile = File(...)):
     raw = await file.read()
     return handle_event("email", {"raw_email": raw, "reported_by": REPORTER})["result"]
@@ -203,7 +211,7 @@ def incident_stats():
     }
 
 
-@app.post("/api/incident/run")
+@app.post("/api/incident/run", dependencies=[Depends(need_login_and_quota)])
 def incident_run():
     return handle_event("incident")["result"]
 
@@ -235,7 +243,7 @@ class CostRequest(BaseModel):
     budget: float = config.AI_MONTHLY_BUDGET
 
 
-@app.post("/api/costs/run")
+@app.post("/api/costs/run", dependencies=[Depends(need_login_and_quota)])
 def cost_run(request: CostRequest):
     config.AI_MONTHLY_BUDGET = request.budget
     return handle_event("cost", {"model": request.model})["result"]
@@ -267,7 +275,7 @@ def voc_reviews(topic: str = "All", sentiment: str = "negative", limit: int = 20
     return {"total": len(table), "rows": table[["text", "sentiment", "topics"]].head(limit).to_dict("records")}
 
 
-@app.post("/api/voc/run")
+@app.post("/api/voc/run", dependencies=[Depends(need_login_and_quota)])
 def voc_run():
     return handle_event("feedback")["result"]
 
@@ -290,7 +298,7 @@ class Decision(BaseModel):
     decision: str     # approved | rejected
 
 
-@app.post("/api/approvals")
+@app.post("/api/approvals", dependencies=[Depends(need_login)])
 def decide(decision: Decision):
     if decision.decision not in ["approved", "rejected"]:
         raise HTTPException(400, "decision must be 'approved' or 'rejected'")
@@ -331,7 +339,7 @@ class CompareRequest(BaseModel):
     emails_each: int = 5          # real phishing + the same number of real normal emails
 
 
-@app.post("/api/evaluation/llm")
+@app.post("/api/evaluation/llm", dependencies=[Depends(need_login_and_quota)])
 def run_llm_comparison(request: CompareRequest):
     """Rules vs LLM agent vs LLM agent + guardrail on a sample of real emails (slow: the free LLM has a rate limit)."""
     comparison, _ = compare_rules_and_llm(max(1, min(request.emails_each, 25)))
@@ -345,17 +353,21 @@ BRIEF_CACHE = {}
 
 
 @app.get("/api/reports/brief")
-def brief():
-    """The LLM writes the brief once per new result (not on every page visit)."""
+def brief(admin: bool = Depends(is_admin)):
+    """The LLM writes the brief once per new result (not on every page visit), and only for a logged-in user.
+    Other visitors get the saved brief, or one without the LLM."""
     key = len(memory.todays_results())
     if key not in BRIEF_CACHE:
+        if not admin:
+            subject, html = daily_brief(use_llm=False)
+            return {"subject": subject, "html": html}
         BRIEF_CACHE.clear()
         BRIEF_CACHE[key] = daily_brief()
     subject, html = BRIEF_CACHE[key]
     return {"subject": subject, "html": html}
 
 
-@app.post("/api/reports/send")
+@app.post("/api/reports/send", dependencies=[Depends(need_login_and_quota)])
 def send_brief():
     subject, html = daily_brief()
     return {"status": send_email(config.SECURITY_TEAM_EMAIL, subject, html)}
@@ -379,5 +391,4 @@ if DIST.exists():
 
     @app.get("/{path:path}", include_in_schema=False)
     def web_app(path: str):
-        file = DIST / path
-        return FileResponse(file if path and file.is_file() else DIST / "index.html")
+        return FileResponse(file_inside(DIST, path) or DIST / "index.html")

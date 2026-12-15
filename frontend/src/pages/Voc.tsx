@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveCo
 import { Frown, MessageSquareWarning, MessagesSquare, Sparkles, ThumbsDown } from "lucide-react";
 import { api, Result } from "../api";
 import ResultPanel from "../components/ResultPanel";
-import { Button, Card, chart, Kpi, Loading, PageHeader, pct, Select, useData } from "../components/ui";
+import { Button, Card, chart, Kpi, Loading, PageHeader, pct, Select, useAction, useData } from "../components/ui";
 
 const MOOD_COLOR: Record<string, string> = { positive: "#22c993", neutral: "#8b93ad", negative: "#f25c69" };
 
@@ -13,8 +13,8 @@ export default function Voc() {
   const [mood, setMood] = useState("negative");
   const list = useData(() => api.vocReviews(topic, mood), [topic, mood]);
   const [result, setResult] = useState<Result | null>(null);
-  const [busy, setBusy] = useState(false);
-  const run = async () => { setBusy(true); setResult(await api.vocRun()); setBusy(false); };
+  const { busy, run: act } = useAction();
+  const run = () => act(async () => setResult(await api.vocRun()));
 
   return (
     <>

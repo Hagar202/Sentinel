@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Brain, Check, Lock, MessageSquareReply, ShieldCheck, Wrench, X, Zap } from "lucide-react";
 import { api, Result } from "../api";
-import { Badge, Card } from "./ui";
+import { Badge, Card, showError } from "./ui";
 
 const DECIDED_COLOR: Record<string, string> = {
   "LLM agent": "#8b7cff", "LLM agent + guardrail": "#f5a524", "rules (offline)": "#8b93ad",
@@ -28,7 +28,7 @@ export default function ResultPanel({ result }: { result: Result }) {
   const steps = result.steps ?? [];
 
   const decide = async (action: string, decision: "approved" | "rejected") => {
-    await api.decide(result.agent, action, decision);
+    try { await api.decide(result.agent, action, decision); } catch (e) { return showError(e); }
     setDecided((d) => ({ ...d, [action]: decision }));
   };
 

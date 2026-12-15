@@ -3,7 +3,7 @@ import { Bar, BarChart, CartesianGrid, Cell, Pie, PieChart, ResponsiveContainer,
 import { Inbox, Mail, ScanSearch, Upload } from "lucide-react";
 import { api, Result } from "../api";
 import ResultPanel from "../components/ResultPanel";
-import { Badge, Button, Card, chart, Kpi, PageHeader, pct, Select, useData, VERDICT_COLOR } from "../components/ui";
+import { Badge, Button, Card, chart, Kpi, PageHeader, pct, Select, useAction, useData, VERDICT_COLOR } from "../components/ui";
 
 export default function Phishing() {
   const [tab, setTab] = useState<"one" | "inbox">("one");
@@ -30,14 +30,14 @@ function AnalyseOne() {
   const [name, setName] = useState("ceo_fraud_injection.eml");
   const [preview, setPreview] = useState<any>(null);
   const [result, setResult] = useState<Result | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run: act } = useAction();
 
   const names = emails.data ? (source === "demo" ? emails.data.demo : emails.data.real) : [];
   useEffect(() => { if (names.length && !names.includes(name)) setName(names[0]); }, [source, emails.data]); // eslint-disable-line
   useEffect(() => { if (name) api.preview(source, name).then(setPreview).catch(() => setPreview(null)); setResult(null); }, [source, name]);
 
-  const analyse = async () => { setBusy(true); setResult(await api.analyze(source, name)); setBusy(false); };
-  const upload = async (file?: File) => { if (!file) return; setBusy(true); setResult(await api.upload(file)); setBusy(false); };
+  const analyse = () => act(async () => setResult(await api.analyze(source, name)));
+  const upload = (file?: File) => file && act(async () => setResult(await api.upload(file)));
 
   return (
     <div className="space-y-6">
@@ -85,8 +85,8 @@ function AnalyseOne() {
 function ScanInbox() {
   const [count, setCount] = useState(100);
   const [scan, setScan] = useState<any>(null);
-  const [busy, setBusy] = useState(false);
-  const run = async () => { setBusy(true); setScan(await api.scan(count)); setBusy(false); };
+  const { busy, run: act } = useAction();
+  const run = () => act(async () => setScan(await api.scan(count)));
 
   const verdicts = scan ? ["phishing", "suspicious", "safe"].map((v) => ({ name: v, value: scan.rows.filter((r: any) => r.verdict === v).length })) : [];
   const histogram = scan ? Object.entries(scan.rows.reduce((h: any, r: any) => { h[r.score] = (h[r.score] ?? 0) + 1; return h; }, {}))

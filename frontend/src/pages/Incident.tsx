@@ -3,13 +3,13 @@ import { Area, AreaChart, Bar, BarChart, CartesianGrid, Legend, ResponsiveContai
 import { KeyRound, Radar, Server, ShieldAlert, UserX } from "lucide-react";
 import { api, Result } from "../api";
 import ResultPanel from "../components/ResultPanel";
-import { Button, Card, chart, Kpi, Loading, PageHeader, pct, SERIES, useData } from "../components/ui";
+import { Button, Card, chart, Kpi, Loading, PageHeader, pct, SERIES, useAction, useData } from "../components/ui";
 
 export default function Incident() {
   const { data } = useData(api.incidentStats);
   const [result, setResult] = useState<Result | null>(null);
-  const [busy, setBusy] = useState(false);
-  const run = async () => { setBusy(true); setResult(await api.incidentRun()); setBusy(false); };
+  const { busy, run: act } = useAction();
+  const run = () => act(async () => setResult(await api.incidentRun()));
 
   return (
     <>

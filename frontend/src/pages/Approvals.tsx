@@ -1,13 +1,13 @@
 import { Check, CheckCircle2, Lock, X } from "lucide-react";
 import { api } from "../api";
-import { Badge, Card, Empty, Kpi, Loading, PageHeader, useData } from "../components/ui";
+import { Badge, Card, Empty, Kpi, Loading, PageHeader, showError, useData } from "../components/ui";
 
 export default function Approvals() {
   const waiting = useData(api.approvals);
   const log = useData(api.decisions);
 
   const decide = async (agent: string, action: string, decision: "approved" | "rejected") => {
-    await api.decide(agent, action, decision);
+    try { await api.decide(agent, action, decision); } catch (e) { return showError(e); }
     waiting.reload();
     log.reload();
   };

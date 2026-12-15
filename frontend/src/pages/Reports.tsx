@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Download, FileText, Send } from "lucide-react";
 import { api } from "../api";
-import { Button, Card, Loading, PageHeader, useData } from "../components/ui";
+import { cleanHtml, subjectOf } from "../safeHtml";
+import { Button, Card, Loading, PageHeader, useAction, useData } from "../components/ui";
 
 function download(name: string, content: string, type: string) {
   const link = document.createElement("a");
@@ -15,7 +16,8 @@ export default function Reports() {
   const outbox = useData(api.outbox);
   const [status, setStatus] = useState("");
 
-  const send = async () => { setStatus((await api.sendBrief()).status); outbox.reload(); };
+  const { busy, run } = useAction();
+  const send = () => run(async () => { setStatus((await api.sendBrief()).status); outbox.reload(); });
   const exportCsv = async () => {
     const results = await api.results();
     const rows = results.map((r) => [r.time, r.agent, r.verdict, r.score, `"${r.title.replace(/"/g, "'")}"`].join(","));
@@ -28,7 +30,7 @@ export default function Reports() {
         <Button variant="ghost" onClick={exportCsv} icon={<Download size={16} />}>Export CSV</Button>
         <Button variant="ghost" onClick={() => brief.data && download("sentinel_daily_brief.html", brief.data.html, "text/html")}
                 icon={<Download size={16} />}>Brief (HTML)</Button>
-        <Button onClick={send} icon={<Send size={16} />}>Send brief now</Button>
+        <Button onClick={send} loading={busy} icon={<Send size={16} />}>Send brief now</Button>
       </PageHeader>
       {status && <div className="mb-4 rounded-xl bg-ok/10 px-4 py-3 text-sm text-ok">{status}</div>}
 
@@ -37,7 +39,7 @@ export default function Reports() {
           {!brief.data ? <Loading /> : (
             <>
               <div className="mb-3 text-xs text-muted">{brief.data.subject}</div>
-              <div className="rounded-xl bg-white p-5 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: brief.data.html }} />
+              <div className="rounded-xl bg-white p-5 text-sm text-slate-800" dangerouslySetInnerHTML={{ __html: cleanHtml(brief.data.html) }} />
             </>
           )}
         </Card>
@@ -46,8 +48,8 @@ export default function Reports() {
             {outbox.data?.length === 0 && <p className="text-sm text-muted">Empty.</p>}
             {outbox.data?.map((mail) => (
               <details key={mail.name} className="rounded-xl border border-line bg-surface-2 p-3 text-sm">
-                <summary className="cursor-pointer truncate">{mail.html.match(/Subject: (.*?)</)?.[1] ?? mail.name}</summary>
-                <div className="mt-3 rounded-lg bg-white p-3 text-xs text-slate-800" dangerouslySetInnerHTML={{ __html: mail.html }} />
+                <summary className="cursor-pointer truncate">{subjectOf(mail.html, mail.name)}</summary>
+                <div className="mt-3 rounded-lg bg-white p-3 text-xs text-slate-800" dangerouslySetInnerHTML={{ __html: cleanHtml(mail.html) }} />
               </details>
             ))}
           </div>

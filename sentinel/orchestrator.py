@@ -15,7 +15,7 @@ from .cost_agent import analyze_costs
 from .incident_agent import analyze_incident
 from .llm import get_llm
 from .phishing_agent import analyze_email
-from .reporter import alert_email, send_email
+from .reporter import alert_email, safe, send_email
 from .voc_agent import analyze_reviews
 
 NEEDS_ALERT = ["phishing", "suspicious", "critical", "warning"]
@@ -112,7 +112,7 @@ def alert_node(state):
     employee = state["data"].get("reported_by")
     if employee:   # the LLM wrote a reply for the employee (or we use the summary)
         reply = result["extra"].get("reply_to_employee") or result["summary"]
-        messages.append(send_email(employee, f"Your report: {result['verdict']}", f"<p>{reply}</p>"))
+        messages.append(send_email(employee, f"Your report: {result['verdict']}", f"<p>{safe(reply)}</p>"))
 
     if result["verdict"] in NEEDS_ALERT:
         team = {"Phishing Triage": config.SECURITY_TEAM_EMAIL, "Incident Commander": config.ONCALL_EMAIL,

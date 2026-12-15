@@ -1,8 +1,10 @@
 // The layout: a floating glass bar on top (no sidebar), the page below, and a Ctrl+K command palette.
 import { useEffect, useState } from "react";
 import { NavLink, Route, Routes, useNavigate } from "react-router-dom";
-import { BarChart3, CheckCircle2, Command, FileText, Gauge, LayoutDashboard, Mail, MessagesSquare, Moon, Search, Server, Settings, Sun, Wallet } from "lucide-react";
+import { BarChart3, CheckCircle2, Command, FileText, Gauge, LayoutDashboard, LogIn, LogOut, Mail, MessagesSquare, Moon, Search, Server, Settings, Sun, Wallet } from "lucide-react";
 import { api } from "./api";
+import { askLogin, getToken, logout } from "./auth";
+import Login from "./components/Login";
 import Overview from "./pages/Overview";
 import Approvals from "./pages/Approvals";
 import Phishing from "./pages/Phishing";
@@ -59,6 +61,21 @@ export default function App() {
   const [dark, setDark] = useState(true);
   const [health, setHealth] = useState<any>(null);
   const [palette, setPalette] = useState(false);
+  const [loggedIn, setLoggedIn] = useState(!!getToken());
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    const onAuth = () => setLoggedIn(!!getToken());
+    const onError = (e: Event) => setError((e as CustomEvent<string>).detail);
+    window.addEventListener("sentinel:auth", onAuth);
+    window.addEventListener("sentinel:error", onError);
+    return () => { window.removeEventListener("sentinel:auth", onAuth); window.removeEventListener("sentinel:error", onError); };
+  }, []);
+  useEffect(() => {
+    if (!error) return;
+    const timer = setTimeout(() => setError(""), 8000);
+    return () => clearTimeout(timer);
+  }, [error]);
 
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
   useEffect(() => { api.health().then(setHealth).catch(() => setHealth(null)); }, []);
@@ -102,6 +119,10 @@ export default function App() {
             </span>
             <span className="hidden 2xl:inline">{health ? "Live" : "Offline"}</span>
           </div>
+          <button onClick={() => (loggedIn ? logout() : askLogin())} title={loggedIn ? "Log out" : "Log in"} aria-label={loggedIn ? "Log out" : "Log in"}
+                  className="shrink-0 rounded-xl p-2 text-muted hover:bg-surface-2 hover:text-fg">
+            {loggedIn ? <LogOut size={16} /> : <LogIn size={16} />}
+          </button>
           <button onClick={() => setDark(!dark)} className="shrink-0 rounded-xl p-2 text-muted hover:bg-surface-2 hover:text-fg" title="Theme">
             {dark ? <Sun size={16} /> : <Moon size={16} />}
           </button>
@@ -123,6 +144,12 @@ export default function App() {
         </Routes>
       </main>
       <Palette open={palette} close={() => setPalette(false)} />
+      <Login />
+      {error && (
+        <div role="alert" className="fixed bottom-6 left-1/2 z-50 max-w-lg -translate-x-1/2 rounded-xl border border-danger/40 bg-surface-solid px-4 py-3 text-sm text-danger shadow-2xl">
+          {error}
+        </div>
+      )}
     </div>
   );
 }

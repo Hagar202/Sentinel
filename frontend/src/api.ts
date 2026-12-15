@@ -1,4 +1,5 @@
 // Every call from the web app to the Sentinel FastAPI backend lives here.
+import { askLogin, authHeader, logout } from "./auth";
 
 export type Finding = { reason: string; points: number };
 export type Action = { action: string; needs_approval: boolean };
@@ -18,10 +19,23 @@ export type Result = {
 };
 export type AskAnswer = { agent: string; route_reason: string; result: Result; messages: string[] };
 
+async function send(path: string, options: RequestInit = {}) {
+  return fetch(`/api${path}`, { ...options, headers: { ...authHeader(), ...(options.headers as Record<string, string>) } });
+}
+
+async function read<T>(response: Response): Promise<T> {
+  if (response.ok) return response.json();
+  const detail = await response.json().then((body) => body.detail).catch(() => null);
+  throw new Error(typeof detail === "string" ? detail : `The server answered with error ${response.status}`);
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
-  const response = await fetch(`/api${path}`, options);
-  if (!response.ok) throw new Error(`${response.status}: ${await response.text()}`);
-  return response.json();
+  let response = await send(path, options);
+  if (response.status === 401) {          // needs a login: show the login screen, then try once more
+    logout();
+    if (await askLogin()) response = await send(path, options);
+  }
+  return read<T>(response);
 }
 
 const post = <T,>(path: string, body?: unknown) =>
@@ -32,6 +46,7 @@ const post = <T,>(path: string, body?: unknown) =>
   });
 
 export const api = {
+  checkToken: (token: string) => send("/auth/check", { headers: { Authorization: `Bearer ${token}` } }).then((r) => read<{ ok: boolean }>(r)),
   health: () => request<any>("/health"),
   graph: () => request<{ mermaid: string }>("/system/graph"),
 

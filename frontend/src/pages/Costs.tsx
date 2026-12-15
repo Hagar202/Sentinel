@@ -3,15 +3,15 @@ import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieCh
 import { Calculator, Coins, PiggyBank, TrendingUp, Wallet } from "lucide-react";
 import { api, Result } from "../api";
 import ResultPanel from "../components/ResultPanel";
-import { Button, Card, chart, Kpi, Loading, money, PageHeader, pct, Select, SERIES, useData } from "../components/ui";
+import { Button, Card, chart, Kpi, Loading, money, PageHeader, pct, Select, SERIES, useAction, useData } from "../components/ui";
 
 export default function Costs() {
   const [model, setModel] = useState("gpt-4o");
   const [budget, setBudget] = useState(60000);
   const { data } = useData(() => api.costStats(model, budget), [model, budget]);
   const [result, setResult] = useState<Result | null>(null);
-  const [busy, setBusy] = useState(false);
-  const run = async () => { setBusy(true); setResult(await api.costRun(model, budget)); setBusy(false); };
+  const { busy, run: act } = useAction();
+  const run = () => act(async () => setResult(await api.costRun(model, budget)));
 
   return (
     <>

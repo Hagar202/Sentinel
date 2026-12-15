@@ -5,7 +5,8 @@ from fastapi.testclient import TestClient
 from api.main import app
 from sentinel import config
 
-client = TestClient(app)
+TOKEN = "test-token-that-is-long-enough"
+client = TestClient(app, headers={"Authorization": f"Bearer {TOKEN}"})      # logged in; test_security.py tests the login
 
 
 @pytest.fixture(autouse=True)
@@ -15,6 +16,8 @@ def offline(tmp_path, monkeypatch):
     monkeypatch.setattr(config, "DB_PATH", tmp_path / "test.db")
     monkeypatch.setattr(config, "OUTBOX_DIR", tmp_path / "outbox")
     monkeypatch.setattr(config, "DRY_RUN", True)
+    monkeypatch.setattr(config, "ADMIN_TOKEN", TOKEN)
+    monkeypatch.setattr(config, "LLM_RATE_LIMIT", 1000)
 
 
 def test_health():

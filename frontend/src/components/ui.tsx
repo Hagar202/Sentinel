@@ -64,15 +64,15 @@ export function Badge({ verdict }: { verdict: string }) {
   );
 }
 
-export function Button({ children, onClick, variant = "primary", loading = false, disabled = false, icon }:
-  { children: ReactNode; onClick?: () => void; variant?: "primary" | "ghost" | "danger"; loading?: boolean; disabled?: boolean; icon?: ReactNode }) {
+export function Button({ children, onClick, variant = "primary", loading = false, disabled = false, icon, type = "button" }:
+  { children: ReactNode; onClick?: () => void; variant?: "primary" | "ghost" | "danger"; loading?: boolean; disabled?: boolean; icon?: ReactNode; type?: "button" | "submit" }) {
   const styles = {
     primary: "bg-gradient-to-br from-[#8b7cff] to-[#5b4bff] text-white shadow-lg shadow-accent/20 hover:brightness-110",
     ghost: "border border-line bg-surface-2 text-fg hover:border-accent/50",
     danger: "border border-danger/40 bg-danger/10 text-danger hover:bg-danger/20",
   }[variant];
   return (
-    <button onClick={onClick} disabled={loading || disabled}
+    <button type={type} onClick={onClick} disabled={loading || disabled}
             className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-60 ${styles}`}>
       {loading ? <Loader2 size={16} className="animate-spin" /> : icon}
       {children}
@@ -98,6 +98,20 @@ export function Loading({ text = "Loading..." }: { text?: string }) {
 
 export function Empty({ text }: { text: string }) {
   return <div className="rounded-2xl border border-dashed border-line p-10 text-center text-sm text-muted">{text}</div>;
+}
+
+/** Show an error message at the bottom of the page (App listens for it). */
+export const showError = (e: unknown) =>
+  window.dispatchEvent(new CustomEvent("sentinel:error", { detail: e instanceof Error ? e.message : String(e) }));
+
+/** Run an action with a "busy" flag. If it fails (no login, rate limit...) the user sees why and the button works again. */
+export function useAction() {
+  const [busy, setBusy] = useState(false);
+  const run = async (action: () => Promise<unknown>) => {
+    setBusy(true);
+    try { await action(); } catch (e) { showError(e); } finally { setBusy(false); }
+  };
+  return { busy, run };
 }
 
 /** Load data from the API once when the page opens. */
