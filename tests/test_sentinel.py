@@ -111,7 +111,7 @@ def test_incident_reads_real_logs():
 @needs("logs")
 def test_incident_finds_brute_force():
     result = analyze_incident()
-    assert result["verdict"] == "critical"
+    assert result["verdict"] == "warning"                  # the runbook: an attack, but nobody got in
     assert any("Brute-force" in f["reason"] for f in result["findings"])
     assert any("Block" in a["action"] and a["needs_approval"] for a in result["actions"])
 

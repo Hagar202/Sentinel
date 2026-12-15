@@ -93,7 +93,7 @@ def phishing_node(state):
 
 
 def incident_node(state):
-    return {"result": analyze_incident(state["data"].get("ssh"), state["data"].get("web"))}
+    return {"result": analyze_incident(state["data"].get("ssh"), state["data"].get("web"), report=state.get("text", ""))}
 
 
 def cost_node(state):
