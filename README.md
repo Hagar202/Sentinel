@@ -102,7 +102,7 @@ Recall stayed high on new emails, but false alarms went up: the rate is highest 
 Suspicious counts as flagged (it goes to a human). The old 700 emails were used during development, so their numbers are optimistic.
 The check for training-data leakage has not been run yet. All the details: [`EVALUATION.md`](EVALUATION.md).
 
-Speed: ~5 ms per email (no LLM).
+Speed: ~12 ms per email (no LLM).
 
 **Rules vs LLM agent vs LLM agent + guardrail** (same 10 phishing + 10 normal emails, Gemini):
 
@@ -116,7 +116,8 @@ The LLM agent catches more phishing, but it is ~2,000× slower. That is why the 
 LLM investigates. The LLM sample is small because of the free API rate limit; the full run is in the notebook
 (section 11) and on the **Evaluation** page.
 
-**Arabic sentiment** with a word-list baseline: 68% on 4,272 reviews (3 classes).
+**Arabic sentiment** with a word-list baseline: 68% on 4,272 reviews (3 classes). On 855 held-out reviews: 69.8% accuracy and
+50.9% macro-F1. Always answering "positive" gets a higher accuracy (72.5%) but only 28.0% macro-F1, because it never finds an unhappy customer.
 
 ## Screenshots
 
