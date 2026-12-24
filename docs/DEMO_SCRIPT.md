@@ -65,10 +65,10 @@ You can speak in English or Arabic. The lines below are a guide, not something t
 
 ### 6:00 – 7:00 · Evaluation (section 11)
 
-> "Measured on **700 real labelled emails**, not my demo emails: the rules + ML catch **90%** of the attacks with **0.6%** false alarms,
-> **96.7%** accuracy, in about 5 milliseconds per email.
+> "Measured on **700 real labelled emails**, not my demo emails: the rules + ML catch **90.5%** of the attacks with **0.6%** false alarms,
+> **96.9%** accuracy, in about 5 milliseconds per email.
 > Then the key experiment: the same real emails three ways: rules, the LLM agent, and the LLM agent + guardrail.
-> The LLM is much slower, seconds per email, so this runs on a sample. And the project has **38 automated tests**."
+> The LLM is much slower, seconds per email, so this runs on a sample. And the project has **188 automated tests**."
 
 Mention one honest limit (section 12): "The LLM comparison is a small sample because of the free API's rate limit."
 

@@ -136,7 +136,7 @@ The web app has 9 pages: Overview, Approvals, Phishing, Incidents, Costs, Arabic
 | ML | scikit-learn phishing model, pandas, NumPy |
 | Backend | FastAPI, SQLite, SMTP alerts (dry-run by default) |
 | Frontend | React, TypeScript, Vite, Tailwind, Recharts |
-| Quality | pytest (38 tests with a fake LLM, no API key needed), GitHub Actions |
+| Quality | pytest (188 tests with a fake LLM, no API key needed), GitHub Actions |
 
 ## Run it
 
