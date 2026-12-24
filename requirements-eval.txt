@@ -1,0 +1,5 @@
+# Only for `python -m sentinel.eval`: the pretrained Arabic sentiment model (about 1 GB with the model itself).
+# On Linux, the smaller version without GPU:  pip install torch --index-url https://download.pytorch.org/whl/cpu
+-r requirements.txt
+torch
+transformers

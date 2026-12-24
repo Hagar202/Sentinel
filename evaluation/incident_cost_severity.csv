@@ -1,0 +1,26 @@
+agent,case,expected,got,right
+incident,The real logs,warning,warning,True
+incident,"Real logs, then the top attacker logs in",critical,critical,True
+incident,"Real logs, then an employee logs in",warning,warning,True
+incident,"Real SSH attack, healthy website",warning,warning,True
+incident,"Quiet SSH, real website errors",warning,warning,True
+incident,Everything quiet,ok,ok,True
+incident,An employee mistypes the password 3 times,ok,ok,True
+incident,"15 failed logins from one IP, then it gets in",critical,ok,False
+incident,The web server stopped,critical,critical,True
+incident,The web server was restarted,ok,ok,True
+incident,"Quiet logs, report: the website is down",critical,critical,True
+incident,"Quiet logs, report in Arabic: customer data leaked",critical,critical,True
+incident,"Quiet logs, report: no data was leaked",ok,critical,False
+cost,"gpt-4o, budget $60,000 (178% used)",critical,critical,True
+cost,"gpt-4o-mini, budget $60,000 (11% used)",ok,warning,False
+cost,"gpt-4.1, budget $60,000 (142% used)",critical,critical,True
+cost,"gpt-4.1-mini, budget $60,000 (28% used)",ok,warning,False
+cost,"gpt-4.1-nano, budget $60,000 (7% used)",ok,warning,False
+cost,"gemini-2.5-pro, budget $60,000 (115% used)",critical,critical,True
+cost,"gemini-2.5-flash, budget $60,000 (28% used)",ok,warning,False
+cost,"claude-sonnet-4-5, budget $60,000 (229% used)",critical,critical,True
+cost,"claude-haiku-4-5, budget $60,000 (76% used)",ok,critical,False
+cost,"gpt-4o, budget $152,193 (70% used)",ok,critical,False
+cost,"gpt-4o, budget $118,373 (90% used)",warning,critical,False
+cost,"gpt-4o, budget $96,850 (110% used)",critical,critical,True

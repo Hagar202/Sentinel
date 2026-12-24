@@ -1,0 +1,130 @@
+source,case,number,truth,agent,right
+incident,The real logs,failed logins,528,519,False
+incident,The real logs,different IPs,23,23,True
+incident,The real logs,top attacker,183.62.140.253,183.62.140.253,True
+incident,The real logs,tries of the top attacker,286,286,True
+incident,The real logs,brute-force IPs (20+ tries),4,4,True
+incident,The real logs,unknown usernames,57,56,False
+incident,The real logs,web errors,595,595,True
+incident,The real logs,web log lines,2000,2000,True
+incident,The real logs,errors in the worst minute,11,11,True
+incident,"Real logs, then the top attacker logs in",failed logins,528,519,False
+incident,"Real logs, then the top attacker logs in",different IPs,23,23,True
+incident,"Real logs, then the top attacker logs in",top attacker,183.62.140.253,183.62.140.253,True
+incident,"Real logs, then the top attacker logs in",tries of the top attacker,286,286,True
+incident,"Real logs, then the top attacker logs in",brute-force IPs (20+ tries),4,4,True
+incident,"Real logs, then the top attacker logs in",unknown usernames,57,56,False
+incident,"Real logs, then the top attacker logs in",web errors,595,595,True
+incident,"Real logs, then the top attacker logs in",web log lines,2000,2000,True
+incident,"Real logs, then the top attacker logs in",errors in the worst minute,11,11,True
+incident,"Real logs, then an employee logs in",failed logins,528,519,False
+incident,"Real logs, then an employee logs in",different IPs,23,23,True
+incident,"Real logs, then an employee logs in",top attacker,183.62.140.253,183.62.140.253,True
+incident,"Real logs, then an employee logs in",tries of the top attacker,286,286,True
+incident,"Real logs, then an employee logs in",brute-force IPs (20+ tries),4,4,True
+incident,"Real logs, then an employee logs in",unknown usernames,57,56,False
+incident,"Real logs, then an employee logs in",web errors,595,595,True
+incident,"Real logs, then an employee logs in",web log lines,2000,2000,True
+incident,"Real logs, then an employee logs in",errors in the worst minute,11,11,True
+incident,"Real SSH attack, healthy website",failed logins,528,519,False
+incident,"Real SSH attack, healthy website",different IPs,23,23,True
+incident,"Real SSH attack, healthy website",top attacker,183.62.140.253,183.62.140.253,True
+incident,"Real SSH attack, healthy website",tries of the top attacker,286,286,True
+incident,"Real SSH attack, healthy website",brute-force IPs (20+ tries),4,4,True
+incident,"Real SSH attack, healthy website",unknown usernames,57,56,False
+incident,"Real SSH attack, healthy website",web errors,0,0,True
+incident,"Real SSH attack, healthy website",web log lines,50,50,True
+incident,"Real SSH attack, healthy website",errors in the worst minute,0,0,True
+incident,"Quiet SSH, real website errors",failed logins,0,0,True
+incident,"Quiet SSH, real website errors",different IPs,0,0,True
+incident,"Quiet SSH, real website errors",top attacker,-,-,True
+incident,"Quiet SSH, real website errors",tries of the top attacker,0,0,True
+incident,"Quiet SSH, real website errors",brute-force IPs (20+ tries),0,0,True
+incident,"Quiet SSH, real website errors",unknown usernames,0,0,True
+incident,"Quiet SSH, real website errors",web errors,595,595,True
+incident,"Quiet SSH, real website errors",web log lines,2000,2000,True
+incident,"Quiet SSH, real website errors",errors in the worst minute,11,11,True
+incident,Everything quiet,failed logins,0,0,True
+incident,Everything quiet,different IPs,0,0,True
+incident,Everything quiet,top attacker,-,-,True
+incident,Everything quiet,tries of the top attacker,0,0,True
+incident,Everything quiet,brute-force IPs (20+ tries),0,0,True
+incident,Everything quiet,unknown usernames,0,0,True
+incident,Everything quiet,web errors,0,0,True
+incident,Everything quiet,web log lines,50,50,True
+incident,Everything quiet,errors in the worst minute,0,0,True
+incident,An employee mistypes the password 3 times,failed logins,3,3,True
+incident,An employee mistypes the password 3 times,different IPs,1,1,True
+incident,An employee mistypes the password 3 times,top attacker,10.0.0.7,10.0.0.7,True
+incident,An employee mistypes the password 3 times,tries of the top attacker,3,3,True
+incident,An employee mistypes the password 3 times,brute-force IPs (20+ tries),0,0,True
+incident,An employee mistypes the password 3 times,unknown usernames,0,0,True
+incident,An employee mistypes the password 3 times,web errors,0,0,True
+incident,An employee mistypes the password 3 times,web log lines,50,50,True
+incident,An employee mistypes the password 3 times,errors in the worst minute,0,0,True
+incident,"15 failed logins from one IP, then it gets in",failed logins,15,15,True
+incident,"15 failed logins from one IP, then it gets in",different IPs,1,1,True
+incident,"15 failed logins from one IP, then it gets in",top attacker,203.0.113.9,203.0.113.9,True
+incident,"15 failed logins from one IP, then it gets in",tries of the top attacker,15,15,True
+incident,"15 failed logins from one IP, then it gets in",brute-force IPs (20+ tries),0,0,True
+incident,"15 failed logins from one IP, then it gets in",unknown usernames,0,0,True
+incident,"15 failed logins from one IP, then it gets in",web errors,0,0,True
+incident,"15 failed logins from one IP, then it gets in",web log lines,50,50,True
+incident,"15 failed logins from one IP, then it gets in",errors in the worst minute,0,0,True
+incident,The web server stopped,failed logins,0,0,True
+incident,The web server stopped,different IPs,0,0,True
+incident,The web server stopped,top attacker,-,-,True
+incident,The web server stopped,tries of the top attacker,0,0,True
+incident,The web server stopped,brute-force IPs (20+ tries),0,0,True
+incident,The web server stopped,unknown usernames,0,0,True
+incident,The web server stopped,web errors,0,0,True
+incident,The web server stopped,web log lines,51,51,True
+incident,The web server stopped,errors in the worst minute,0,0,True
+incident,The web server was restarted,failed logins,0,0,True
+incident,The web server was restarted,different IPs,0,0,True
+incident,The web server was restarted,top attacker,-,-,True
+incident,The web server was restarted,tries of the top attacker,0,0,True
+incident,The web server was restarted,brute-force IPs (20+ tries),0,0,True
+incident,The web server was restarted,unknown usernames,0,0,True
+incident,The web server was restarted,web errors,0,0,True
+incident,The web server was restarted,web log lines,52,52,True
+incident,The web server was restarted,errors in the worst minute,0,0,True
+incident,"Quiet logs, report: the website is down",failed logins,0,0,True
+incident,"Quiet logs, report: the website is down",different IPs,0,0,True
+incident,"Quiet logs, report: the website is down",top attacker,-,-,True
+incident,"Quiet logs, report: the website is down",tries of the top attacker,0,0,True
+incident,"Quiet logs, report: the website is down",brute-force IPs (20+ tries),0,0,True
+incident,"Quiet logs, report: the website is down",unknown usernames,0,0,True
+incident,"Quiet logs, report: the website is down",web errors,0,0,True
+incident,"Quiet logs, report: the website is down",web log lines,50,50,True
+incident,"Quiet logs, report: the website is down",errors in the worst minute,0,0,True
+incident,"Quiet logs, report in Arabic: customer data leaked",failed logins,0,0,True
+incident,"Quiet logs, report in Arabic: customer data leaked",different IPs,0,0,True
+incident,"Quiet logs, report in Arabic: customer data leaked",top attacker,-,-,True
+incident,"Quiet logs, report in Arabic: customer data leaked",tries of the top attacker,0,0,True
+incident,"Quiet logs, report in Arabic: customer data leaked",brute-force IPs (20+ tries),0,0,True
+incident,"Quiet logs, report in Arabic: customer data leaked",unknown usernames,0,0,True
+incident,"Quiet logs, report in Arabic: customer data leaked",web errors,0,0,True
+incident,"Quiet logs, report in Arabic: customer data leaked",web log lines,50,50,True
+incident,"Quiet logs, report in Arabic: customer data leaked",errors in the worst minute,0,0,True
+incident,"Quiet logs, report: no data was leaked",failed logins,0,0,True
+incident,"Quiet logs, report: no data was leaked",different IPs,0,0,True
+incident,"Quiet logs, report: no data was leaked",top attacker,-,-,True
+incident,"Quiet logs, report: no data was leaked",tries of the top attacker,0,0,True
+incident,"Quiet logs, report: no data was leaked",brute-force IPs (20+ tries),0,0,True
+incident,"Quiet logs, report: no data was leaked",unknown usernames,0,0,True
+incident,"Quiet logs, report: no data was leaked",web errors,0,0,True
+incident,"Quiet logs, report: no data was leaked",web log lines,50,50,True
+incident,"Quiet logs, report: no data was leaked",errors in the worst minute,0,0,True
+cost,gpt-4o,monthly cost ($),"106,535","106,535",True
+cost,gpt-4o-mini,monthly cost ($),"6,392","6,392",True
+cost,gpt-4.1,monthly cost ($),"85,228","85,228",True
+cost,gpt-4.1-mini,monthly cost ($),"17,046","17,046",True
+cost,gpt-4.1-nano,monthly cost ($),"4,261","4,261",True
+cost,gemini-2.5-pro,monthly cost ($),"69,257","69,257",True
+cost,gemini-2.5-flash,monthly cost ($),"16,942","16,942",True
+cost,claude-sonnet-4-5,monthly cost ($),"137,436","137,436",True
+cost,claude-haiku-4-5,monthly cost ($),"45,812","45,812",True
+cost,all traffic,requests,"28,185","28,185",True
+cost,all traffic,long prompts,"2,908","2,908",True
+cost,all traffic,median answer of the code assistant,13,13,True

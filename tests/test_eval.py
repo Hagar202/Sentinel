@@ -1,6 +1,8 @@
 """Tests of the evaluation package. They use small made-up data: no downloads, no LLM."""
-from sentinel import phishing_agent
-from sentinel.eval import freeze
+import numpy as np
+
+from sentinel import incident_agent, phishing_agent
+from sentinel.eval import freeze, leakage, phishing, report, stats
 
 
 # ---------- The freeze ----------
@@ -20,3 +22,78 @@ def test_line_endings_do_not_change_the_fingerprint(tmp_path):
     linux.write_bytes(b"x = 1\ny = 2\n")
     edited.write_bytes(b"x = 1\ny = 3\n")
     assert freeze.fingerprint_of(windows) == freeze.fingerprint_of(linux) != freeze.fingerprint_of(edited)
+
+
+# ---------- The statistics ----------
+def test_metrics_of_a_known_confusion_matrix():
+    """The old 700 emails: 181 of 200 attacks caught, 3 of 500 normal emails flagged."""
+    truth = np.array([True] * 200 + [False] * 500)
+    flagged = np.array([True] * 181 + [False] * 19 + [True] * 3 + [False] * 497)
+    result = stats.classification(truth, flagged, flagged.astype(float), times=50)
+    assert (result["tp"], result["fn"], result["fp"], result["tn"]) == (181, 19, 3, 497)
+    assert round(result["recall"]["value"], 3) == 0.905 and round(result["accuracy"]["value"], 3) == 0.969
+    assert result["recall"]["low"] < 0.905 < result["recall"]["high"]
+
+
+def test_zero_false_alarms_still_get_an_interval():
+    truth = np.array([True] * 10 + [False] * 10)
+    fpr = stats.classification(truth, truth, truth.astype(float), times=20)["fpr"]
+    assert fpr["value"] == fpr["low"] == 0 and fpr["high"] > 0.2
+
+
+def test_mcnemar_counts_only_the_disagreements():
+    result = stats.mcnemar([True, True, True, False], [True, False, False, False])
+    assert (result["only_first"], result["only_second"], result["p_value"]) == (2, 0, 0.5)
+    assert stats.mcnemar([True], [True])["p_value"] == 1.0
+
+
+# ---------- Phishing ----------
+EMAILS = [{"set": "phishing pot (new)", "name": "a.eml", "truth": "phishing",
+           "raw": "From: x@paypa1.com\nSubject: Urgent\n\nYour account is suspended, send your password immediately"},
+          {"set": "easy_ham", "name": "b", "truth": "normal", "raw": "From: sara@example.com\nSubject: Lunch\n\nSee you at noon"}]
+
+
+def test_the_evaluation_gives_the_same_verdict_as_the_real_agent():
+    rows = phishing.score_emails(EMAILS)
+    real = [phishing_agent.analyze_email(e["raw"], use_llm=False, remember=False) for e in EMAILS]
+    assert rows["verdict"].tolist() == [r["verdict"] for r in real]
+    assert rows["score"].tolist() == [r["score"] for r in real]
+
+
+def test_an_unreadable_email_counts_as_not_flagged(monkeypatch):
+    def broken(raw):
+        raise ValueError("bad email")
+    monkeypatch.setattr(phishing, "read_email", broken)
+    rows = phishing.score_emails(EMAILS)
+    assert set(rows["verdict"]) == {"unreadable"}
+    assert not phishing.flagged_without(rows, "ml").any()
+
+
+# ---------- Leakage ----------
+def test_without_the_training_file_the_leakage_check_is_reported_as_not_run(tmp_path):
+    rows, checked = phishing.add_leakage(phishing.score_emails(EMAILS), tmp_path / "missing.csv")
+    assert checked is False and "seen" not in rows
+
+
+def test_leakage_finds_copies_and_small_edits_but_not_new_text():
+    text = "please open the attached report and tell me what you think about the numbers for next year"
+    found = leakage.find_overlap([text, text + " thanks a lot", "a completely different message about the garden and the weather today"],
+                                 [(0, text.upper() + " 123")])
+    assert [f["exact"] for f in found] == [True, False, False]
+    assert [f["seen"] for f in found] == [True, True, False]
+
+
+# ---------- The report ----------
+def test_the_markdown_escapes_table_cells():
+    text = report.to_markdown([report.section("x", "Title", ["Note"], [report.table("T", ["a|b"], [["1\n2"]])], {})], ["Intro"])
+    assert "| a\\|b |" in text and "| 1 2 |" in text and "- Note" in text
+
+
+# ---------- Found by the evaluation ----------
+def test_a_quiet_ssh_log_does_not_crash_the_incident_agent(tmp_path):
+    ssh, web = tmp_path / "ssh.log", tmp_path / "web.log"
+    ssh.write_text("Dec 10 12:00:00 LabSZ sshd[1]: Accepted publickey for deploy from 10.0.0.5 port 4000 ssh2\n")
+    web.write_text("[Sun Dec 04 10:10:00 2005] [notice] jk2_init() Found child 10 in scoreboard slot 6\n")
+    result = incident_agent.analyze_incident(incident_agent.read_ssh_log(ssh), incident_agent.read_web_log(web),
+                                             use_llm=False, remember=False)
+    assert result["verdict"] == "ok"
