@@ -17,7 +17,7 @@ The agent collects evidence, an LLM explains it, and Sentinel sends alerts and a
 | 3. Automated Actions | Reply to employee, alert email, daily brief, web dashboard (React) |
 | 4. Workflow Orchestration | LangGraph routes each event to the right agent |
 | 5. Presentation | Notebook + this document + demo video |
-| 6. Testing & Evaluation | 38 automated tests + measured on 700 real emails (90% detection, 0.6% false alarms) and 4,272 real reviews |
+| 6. Testing & Evaluation | 38 automated tests + measured on 700 real emails (90.5% detection, 0.6% false alarms) and 4,272 real reviews |
 
 ## 3. Architecture
 

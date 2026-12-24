@@ -92,11 +92,13 @@ sequenceDiagram
 
 | Measure | Result |
 | --- | --- |
-| Phishing detected | **90%** (200 real phishing emails) |
+| Phishing detected | **90.5%** (200 real phishing emails) |
 | Normal emails wrongly flagged | **0.6%** (500 real normal emails) |
 | Precision | **98.4%** |
-| Accuracy | **96.7%** |
+| Accuracy | **96.9%** |
 | Speed | ~5 ms per email (no LLM) |
+
+Suspicious counts as flagged (it goes to a human). These 700 emails were used during development, so these numbers may be optimistic.
 
 **Rules vs LLM agent vs LLM agent + guardrail** (same 10 phishing + 10 normal emails, Gemini):
 
@@ -213,6 +215,7 @@ docs/                project story, demo script, deployment, screenshots
 
 - The LLM comparison uses a small sample (20 emails) because of the free API rate limit.
 - The Arabic sentiment baseline is a word list (68%); a fine-tuned Arabic model would do better.
+- In progress: a stricter evaluation with frozen rules, 1,000 new phishing emails never used before, a training-data leakage check, and 95% confidence intervals.
 - Next: deploy a live demo, add tracing for agent steps, and run the LLM evaluation on the full dataset.
 
 ## Data and credits
