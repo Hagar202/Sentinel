@@ -75,6 +75,15 @@ def test_without_the_training_file_the_leakage_check_is_reported_as_not_run(tmp_
     assert checked is False and "seen" not in rows
 
 
+def test_the_leakage_answers_do_not_overwrite_the_points_of_a_check(tmp_path):
+    """Both have a column called "words": the points of the word check, and the number of words of the email."""
+    rows = phishing.score_emails(EMAILS)
+    saved = rows[["set", "email"]].assign(words=99, exact=False, overlap=0.0, seen=False)
+    saved.to_csv(tmp_path / "leakage.csv", index=False)
+    merged, checked = phishing.add_leakage(rows, tmp_path / "leakage.csv")
+    assert checked and merged["words"].tolist() == rows["words"].tolist() and set(merged["word_count"]) == {99}
+
+
 def test_leakage_finds_copies_and_small_edits_but_not_new_text():
     text = "please open the attached report and tell me what you think about the numbers for next year"
     found = leakage.find_overlap([text, text + " thanks a lot", "a completely different message about the garden and the weather today"],

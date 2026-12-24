@@ -10,23 +10,23 @@
 
 **Rules + ML model, no LLM: value (95% confidence interval)**
 
-|  | Test: all fresh emails | Fresh phishing + old normal (Enron) | Dev: the old 700 emails |
-| --- | --- | --- | --- |
-| Phishing / normal emails | 1,000 / 4,150 | 1,000 / 500 | 200 / 500 |
-| Recall (attacks caught) | 87.6% (85.5-89.6) | 87.6% (85.5-89.6) | 90.5% (86.5-94.5) |
-| False positive rate | 13.5% (12.6-14.6) | 0.6% (0.0-1.4) | 0.6% (0.0-1.4) |
-| Precision | 60.9% (59.0-62.8) | 99.7% (99.2-100.0) | 98.4% (96.3-100.0) |
-| F1 | 71.9% (70.2-73.5) | 93.2% (92.1-94.4) | 94.3% (91.8-96.7) |
-| Accuracy | 86.7% (85.7-87.6) | 91.5% (90.1-92.9) | 96.9% (95.6-98.1) |
-| ROC-AUC of the score | 0.923 (0.912-0.932) | 0.989 (0.984-0.993) | 0.996 (0.992-0.998) |
-| PR-AUC of the score | 0.788 (0.763-0.813) | 0.993 (0.991-0.995) | 0.986 (0.978-0.993) |
+|  | Test: fresh emails the ML model never saw | Test: all fresh emails | Fresh phishing + old normal (Enron) | Dev: the old 700 emails |
+| --- | --- | --- | --- | --- |
+| Phishing / normal emails | 1,000 / 4,145 | 1,000 / 4,150 | 1,000 / 500 | 200 / 500 |
+| Recall (attacks caught) | 87.6% (85.5-89.6) | 87.6% (85.5-89.6) | 87.6% (85.5-89.6) | 90.5% (86.5-94.5) |
+| False positive rate | 13.6% (12.6-14.6) | 13.5% (12.6-14.6) | 0.6% (0.0-1.4) | 0.6% (0.0-1.4) |
+| Precision | 60.9% (59.1-62.8) | 60.9% (59.0-62.8) | 99.7% (99.2-100.0) | 98.4% (96.3-100.0) |
+| F1 | 71.9% (70.2-73.5) | 71.9% (70.2-73.5) | 93.2% (92.1-94.4) | 94.3% (91.8-96.7) |
+| Accuracy | 86.7% (85.8-87.5) | 86.7% (85.7-87.6) | 91.5% (90.1-92.9) | 96.9% (95.6-98.1) |
+| ROC-AUC of the score | 0.923 (0.911-0.933) | 0.923 (0.912-0.932) | 0.989 (0.984-0.993) | 0.996 (0.992-0.998) |
+| PR-AUC of the score | 0.788 (0.763-0.813) | 0.788 (0.763-0.813) | 0.993 (0.991-0.995) | 0.986 (0.978-0.993) |
 
-**Confusion matrix: test (all fresh emails)**
+**Confusion matrix: test (unseen emails)**
 
 | Truth | phishing | suspicious | safe | unreadable | Total |
 | --- | --- | --- | --- | --- | --- |
 | phishing | 557 | 319 | 123 | 1 | 1000 |
-| normal | 81 | 481 | 3588 | 0 | 4150 |
+| normal | 81 | 481 | 3583 | 0 | 4145 |
 
 **Confusion matrix: dev (the old 700 emails)**
 
@@ -37,29 +37,40 @@
 
 **False positive rate on each set of normal emails (count; 95% interval)**
 
-| Normal emails | All | All, ML model switched off |
-| --- | --- | --- |
-| Enron (old): only From, Subject and text | 0.6% (3 of 500; 0.2-1.7) | 1.2% (6 of 500; 0.6-2.6) |
-| SpamAssassin easy_ham: full headers | 11.6% (291 of 2,500; 10.4-13.0) | 2.0% (51 of 2,500; 1.6-2.7) |
-| SpamAssassin easy_ham_2: full headers | 6.4% (90 of 1,400; 5.3-7.8) | 1.6% (22 of 1,400; 1.0-2.4) |
-| SpamAssassin hard_ham: newsletters, HTML | 72.4% (181 of 250; 66.6-77.6) | 44.0% (110 of 250; 38.0-50.2) |
+| Normal emails | All | Only emails the ML model never saw | All, ML model switched off |
+| --- | --- | --- | --- |
+| Enron (old): only From, Subject and text | 0.6% (3 of 500; 0.2-1.7) | 0.0% (0 of 9; 0.0-29.9) | 1.2% (6 of 500; 0.6-2.6) |
+| SpamAssassin easy_ham: full headers | 11.6% (291 of 2,500; 10.4-13.0) | 11.6% (291 of 2,499; 10.4-13.0) | 2.0% (51 of 2,500; 1.6-2.7) |
+| SpamAssassin easy_ham_2: full headers | 6.4% (90 of 1,400; 5.3-7.8) | 6.4% (90 of 1,397; 5.3-7.9) | 1.6% (22 of 1,400; 1.0-2.4) |
+| SpamAssassin hard_ham: newsletters, HTML | 72.4% (181 of 250; 66.6-77.6) | 72.7% (181 of 249; 66.8-77.8) | 44.0% (110 of 250; 38.0-50.2) |
+
+**Were the emails in the ML model's training data?**
+
+| Emails | Checked | Exact copy | 50%+ of the text in one training email | Seen (either) | Under 8 words (only exact copies can be found) |
+| --- | --- | --- | --- | --- | --- |
+| phishing pot (old) | 200 | 0 | 0 | 0 | 0 |
+| enron | 500 | 491 | 484 | 491 | 11 |
+| phishing pot (new) | 1000 | 0 | 0 | 0 | 41 |
+| easy_ham | 2500 | 0 | 1 | 1 | 2 |
+| easy_ham_2 | 1400 | 0 | 3 | 3 | 0 |
+| hard_ham | 250 | 0 | 1 | 1 | 0 |
 
 **Switch off one check: change in percentage points (95% interval)**
 
 | Without | Test: recall | Test: false positives | Dev: recall | Dev: false positives |
 | --- | --- | --- | --- | --- |
 | SPF / DKIM / DMARC | +6.5 (+4.8 to +8.2) | +0.0 (+0.0 to +0.0) | +6.5 (+3.0 to +10.0) | +0.0 (+0.0 to +0.0) |
-| Sender | -5.3 (-6.7 to -4.0) | -2.2 (-2.6 to -1.8) | -8.5 (-12.5 to -5.5) | +0.0 (+0.0 to +0.0) |
+| Sender | -5.3 (-6.6 to -3.9) | -2.2 (-2.7 to -1.8) | -8.5 (-12.5 to -5.5) | +0.0 (+0.0 to +0.0) |
 | Links | -1.3 (-2.0 to -0.7) | -0.9 (-1.2 to -0.6) | -2.0 (-4.0 to -0.5) | +0.0 (+0.0 to +0.0) |
-| Words | -3.9 (-5.2 to -2.7) | -2.7 (-3.2 to -2.3) | -4.0 (-7.0 to -1.5) | -0.4 (-1.0 to +0.0) |
+| Words | -3.9 (-5.1 to -2.7) | -2.7 (-3.2 to -2.2) | -4.0 (-7.0 to -1.5) | -0.4 (-1.0 to +0.0) |
 | Prompt injection | -0.1 (-0.3 to +0.0) | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) |
 | Attachments | +0.0 (+0.0 to +0.0) | -0.0 (-0.1 to +0.0) | +0.0 (+0.0 to +0.0) | +0.0 (+0.0 to +0.0) |
-| ML model | -29.9 (-32.7 to -27.3) | -9.1 (-10.2 to -8.3) | -28.0 (-34.0 to -22.0) | +0.6 (-0.2 to +1.4) |
+| ML model | -29.9 (-32.7 to -27.1) | -9.1 (-10.1 to -8.3) | -28.0 (-34.0 to -22.0) | +0.6 (-0.2 to +1.4) |
 
 - **The first column is the result to quote.** Positive = phishing. Flagged = the verdict is phishing or suspicious.
 - The rules were frozen before the first run on the fresh emails, and the test emails were picked by seed. The fingerprint still matches: nothing changed since.
 - The old 700 emails are only a dev set: the rules may have been written while looking at them.
-- **Leakage check not run.** It needs the ML model's training file (Emails.csv, 630 MB), which was not available. So some emails, old or fresh, may have been in the training data of the ML model, and its results may be too good. The other checks are hand-written rules and can't have this problem.
+- **Leakage check:** 5 of the 5,150 fresh emails were in the ML model's training data, and 491 of the 500 old Enron emails. The first column leaves the seen fresh emails out. The old false positive rate says little: the model was trained on almost all of those normal emails.
 - 85 of the 1,000 fresh phishing emails repeat the text of an old one (the same campaign). Without them, recall is 86.9% (915 emails).
 - The email reader could not open 1 email(s) (1 phishing, 0 normal). They count as not flagged, so the phishing ones are missed attacks.
 - Precision, accuracy and PR-AUC depend on the mix of emails. In a real mailbox attacks are much rarer, so precision is lower there.

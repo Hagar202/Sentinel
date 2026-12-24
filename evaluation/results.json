@@ -12,7 +12,7 @@
     "**The first column is the result to quote.** Positive = phishing. Flagged = the verdict is phishing or suspicious.",
     "The rules were frozen before the first run on the fresh emails, and the test emails were picked by seed. The fingerprint still matches: nothing changed since.",
     "The old 700 emails are only a dev set: the rules may have been written while looking at them.",
-    "**Leakage check not run.** It needs the ML model's training file (Emails.csv, 630 MB), which was not available. So some emails, old or fresh, may have been in the training data of the ML model, and its results may be too good. The other checks are hand-written rules and can't have this problem.",
+    "**Leakage check:** 5 of the 5,150 fresh emails were in the ML model's training data, and 491 of the 500 old Enron emails. The first column leaves the seen fresh emails out. The old false positive rate says little: the model was trained on almost all of those normal emails.",
     "85 of the 1,000 fresh phishing emails repeat the text of an old one (the same campaign). Without them, recall is 86.9% (915 emails).",
     "The email reader could not open 1 email(s) (1 phishing, 0 normal). They count as not flagged, so the phishing ones are missed attacks.",
     "Precision, accuracy and PR-AUC depend on the mix of emails. In a real mailbox attacks are much rarer, so precision is lower there.",
@@ -23,6 +23,7 @@
      "title": "Rules + ML model, no LLM: value (95% confidence interval)",
      "columns": [
       "",
+      "Test: fresh emails the ML model never saw",
       "Test: all fresh emails",
       "Fresh phishing + old normal (Enron)",
       "Dev: the old 700 emails"
@@ -30,6 +31,7 @@
      "rows": [
       [
        "Phishing / normal emails",
+       "1,000 / 4,145",
        "1,000 / 4,150",
        "1,000 / 500",
        "200 / 500"
@@ -38,16 +40,19 @@
        "Recall (attacks caught)",
        "87.6% (85.5-89.6)",
        "87.6% (85.5-89.6)",
+       "87.6% (85.5-89.6)",
        "90.5% (86.5-94.5)"
       ],
       [
        "False positive rate",
+       "13.6% (12.6-14.6)",
        "13.5% (12.6-14.6)",
        "0.6% (0.0-1.4)",
        "0.6% (0.0-1.4)"
       ],
       [
        "Precision",
+       "60.9% (59.1-62.8)",
        "60.9% (59.0-62.8)",
        "99.7% (99.2-100.0)",
        "98.4% (96.3-100.0)"
@@ -55,17 +60,20 @@
       [
        "F1",
        "71.9% (70.2-73.5)",
+       "71.9% (70.2-73.5)",
        "93.2% (92.1-94.4)",
        "94.3% (91.8-96.7)"
       ],
       [
        "Accuracy",
+       "86.7% (85.8-87.5)",
        "86.7% (85.7-87.6)",
        "91.5% (90.1-92.9)",
        "96.9% (95.6-98.1)"
       ],
       [
        "ROC-AUC of the score",
+       "0.923 (0.911-0.933)",
        "0.923 (0.912-0.932)",
        "0.989 (0.984-0.993)",
        "0.996 (0.992-0.998)"
@@ -73,13 +81,14 @@
       [
        "PR-AUC of the score",
        "0.788 (0.763-0.813)",
+       "0.788 (0.763-0.813)",
        "0.993 (0.991-0.995)",
        "0.986 (0.978-0.993)"
       ]
      ]
     },
     {
-     "title": "Confusion matrix: test (all fresh emails)",
+     "title": "Confusion matrix: test (unseen emails)",
      "columns": [
       "Truth",
       "phishing",
@@ -101,9 +110,9 @@
        "normal",
        "81",
        "481",
-       "3588",
+       "3583",
        "0",
-       "4150"
+       "4145"
       ]
      ]
     },
@@ -141,28 +150,94 @@
      "columns": [
       "Normal emails",
       "All",
+      "Only emails the ML model never saw",
       "All, ML model switched off"
      ],
      "rows": [
       [
        "Enron (old): only From, Subject and text",
        "0.6% (3 of 500; 0.2-1.7)",
+       "0.0% (0 of 9; 0.0-29.9)",
        "1.2% (6 of 500; 0.6-2.6)"
       ],
       [
        "SpamAssassin easy_ham: full headers",
        "11.6% (291 of 2,500; 10.4-13.0)",
+       "11.6% (291 of 2,499; 10.4-13.0)",
        "2.0% (51 of 2,500; 1.6-2.7)"
       ],
       [
        "SpamAssassin easy_ham_2: full headers",
        "6.4% (90 of 1,400; 5.3-7.8)",
+       "6.4% (90 of 1,397; 5.3-7.9)",
        "1.6% (22 of 1,400; 1.0-2.4)"
       ],
       [
        "SpamAssassin hard_ham: newsletters, HTML",
        "72.4% (181 of 250; 66.6-77.6)",
+       "72.7% (181 of 249; 66.8-77.8)",
        "44.0% (110 of 250; 38.0-50.2)"
+      ]
+     ]
+    },
+    {
+     "title": "Were the emails in the ML model's training data?",
+     "columns": [
+      "Emails",
+      "Checked",
+      "Exact copy",
+      "50%+ of the text in one training email",
+      "Seen (either)",
+      "Under 8 words (only exact copies can be found)"
+     ],
+     "rows": [
+      [
+       "phishing pot (old)",
+       "200",
+       "0",
+       "0",
+       "0",
+       "0"
+      ],
+      [
+       "enron",
+       "500",
+       "491",
+       "484",
+       "491",
+       "11"
+      ],
+      [
+       "phishing pot (new)",
+       "1000",
+       "0",
+       "0",
+       "0",
+       "41"
+      ],
+      [
+       "easy_ham",
+       "2500",
+       "0",
+       "1",
+       "1",
+       "2"
+      ],
+      [
+       "easy_ham_2",
+       "1400",
+       "0",
+       "3",
+       "3",
+       "0"
+      ],
+      [
+       "hard_ham",
+       "250",
+       "0",
+       "1",
+       "1",
+       "0"
       ]
      ]
     },
@@ -185,8 +260,8 @@
       ],
       [
        "Sender",
-       "-5.3 (-6.7 to -4.0)",
-       "-2.2 (-2.6 to -1.8)",
+       "-5.3 (-6.6 to -3.9)",
+       "-2.2 (-2.7 to -1.8)",
        "-8.5 (-12.5 to -5.5)",
        "+0.0 (+0.0 to +0.0)"
       ],
@@ -199,8 +274,8 @@
       ],
       [
        "Words",
-       "-3.9 (-5.2 to -2.7)",
-       "-2.7 (-3.2 to -2.3)",
+       "-3.9 (-5.1 to -2.7)",
+       "-2.7 (-3.2 to -2.2)",
        "-4.0 (-7.0 to -1.5)",
        "-0.4 (-1.0 to +0.0)"
       ],
@@ -220,8 +295,8 @@
       ],
       [
        "ML model",
-       "-29.9 (-32.7 to -27.3)",
-       "-9.1 (-10.2 to -8.3)",
+       "-29.9 (-32.7 to -27.1)",
+       "-9.1 (-10.1 to -8.3)",
        "-28.0 (-34.0 to -22.0)",
        "+0.6 (-0.2 to +1.4)"
       ]
@@ -230,6 +305,47 @@
    ],
    "data": {
     "sets": {
+     "Test: fresh emails the ML model never saw": {
+      "recall": {
+       "value": 0.876,
+       "low": 0.855,
+       "high": 0.896
+      },
+      "fpr": {
+       "value": 0.13558504221954162,
+       "low": 0.12593486127864897,
+       "high": 0.14620024125452352
+      },
+      "precision": {
+       "value": 0.6091794158553546,
+       "low": 0.5911557080169951,
+       "high": 0.6277910551246809
+      },
+      "accuracy": {
+       "value": 0.8666666666666667,
+       "low": 0.8577259475218659,
+       "high": 0.8754130223517979
+      },
+      "f1": {
+       "value": 0.7186218211648893,
+       "low": 0.701851945115946,
+       "high": 0.7349128821112361
+      },
+      "roc_auc": {
+       "value": 0.9225601930036187,
+       "low": 0.9114391013269,
+       "high": 0.9328362575392039
+      },
+      "pr_auc": {
+       "value": 0.7877702063514648,
+       "low": 0.7633304303487931,
+       "high": 0.8130247473370702
+      },
+      "tp": 876,
+      "fn": 124,
+      "fp": 562,
+      "tn": 3583
+     },
      "Test: all fresh emails": {
       "recall": {
        "value": 0.876,
@@ -357,30 +473,30 @@
     "normal_sets": {
      "enron": {
       "emails": 500,
-      "seen": null,
+      "seen": 491,
       "fpr": 0.006,
-      "unseen_flagged": null,
+      "unseen_flagged": 0,
       "fpr_without_ml": 0.012
      },
      "easy_ham": {
       "emails": 2500,
-      "seen": null,
+      "seen": 1,
       "fpr": 0.1164,
-      "unseen_flagged": null,
+      "unseen_flagged": 291,
       "fpr_without_ml": 0.0204
      },
      "easy_ham_2": {
       "emails": 1400,
-      "seen": null,
+      "seen": 3,
       "fpr": 0.06428571428571428,
-      "unseen_flagged": null,
+      "unseen_flagged": 90,
       "fpr_without_ml": 0.015714285714285715
      },
      "hard_ham": {
       "emails": 250,
-      "seen": null,
+      "seen": 1,
       "fpr": 0.724,
-      "unseen_flagged": null,
+      "unseen_flagged": 181,
       "fpr_without_ml": 0.44
      }
     },
@@ -402,13 +518,13 @@
       "check": "sender",
       "recall": {
        "value": -0.053,
-       "low": -0.067,
-       "high": -0.04
+       "low": -0.066025,
+       "high": -0.039
       },
       "fpr": {
-       "value": -0.021927710843373496,
-       "low": -0.026265060240963856,
-       "high": -0.01759036144578313
+       "value": -0.02195416164053076,
+       "low": -0.026537997587454766,
+       "high": -0.01761158021712907
       }
      },
      {
@@ -419,22 +535,22 @@
        "high": -0.007
       },
       "fpr": {
-       "value": -0.00891566265060241,
-       "low": -0.012048192771084338,
-       "high": -0.006265060240963855
+       "value": -0.008926417370325694,
+       "low": -0.011821471652593486,
+       "high": -0.006031363088057901
       }
      },
      {
       "check": "words",
       "recall": {
        "value": -0.039,
-       "low": -0.052,
+       "low": -0.051,
        "high": -0.027
       },
       "fpr": {
-       "value": -0.026987951807228915,
-       "low": -0.03181325301204819,
-       "high": -0.022650602409638555
+       "value": -0.027020506634499397,
+       "low": -0.03185162846803377,
+       "high": -0.022195416164053076
       }
      },
      {
@@ -458,8 +574,8 @@
        "high": 0.0
       },
       "fpr": {
-       "value": -0.00048192771084337347,
-       "low": -0.0012048192771084338,
+       "value": -0.0004825090470446321,
+       "low": -0.0012062726176115801,
        "high": 0.0
       }
      },
@@ -468,12 +584,12 @@
       "recall": {
        "value": -0.299,
        "low": -0.327,
-       "high": -0.273
+       "high": -0.271
       },
       "fpr": {
-       "value": -0.09132530120481927,
-       "low": -0.10168674698795181,
-       "high": -0.08265060240963855
+       "value": -0.09143546441495778,
+       "low": -0.1006031363088058,
+       "high": -0.08250904704463209
       }
      }
     ],
@@ -573,7 +689,7 @@
     "recall_without_old_campaigns": 0.8688524590163934,
     "unreadable": 1,
     "rules_changed": [],
-    "leakage_checked": false
+    "leakage_checked": true
    }
   },
   {

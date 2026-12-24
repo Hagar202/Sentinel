@@ -76,8 +76,8 @@ def add_leakage(rows, path=None):
     path = path or leakage.SAVED
     if not path.exists():
         return rows, False
-    saved = pd.read_csv(path)
-    rows = rows.merge(saved[["set", "email", "words", "exact", "overlap", "seen"]], on=["set", "email"],
+    saved = pd.read_csv(path).rename(columns={"words": "word_count"})      # "words" is already the name of a check
+    rows = rows.merge(saved[["set", "email", "word_count", "exact", "overlap", "seen"]], on=["set", "email"],
                       how="left", validate="one_to_one")
     if rows["seen"].isna().any():
         raise ValueError("saved/leakage.csv does not cover every email: run python -m sentinel.eval.leakage")
@@ -140,7 +140,7 @@ def run():
     leak = table("Were the emails in the ML model's training data?",
                  ["Emails", "Checked", "Exact copy", "50%+ of the text in one training email", "Seen (either)", "Under 8 words (only exact copies can be found)"],
                  [[name, len(g), int(g["exact"].sum()), int((g["overlap"] >= leakage.SEEN_FROM).sum()), int(g["seen"].sum()),
-                   int((g["words"] < leakage.WORDS).sum())] for name, g in rows.groupby("set", sort=False)]) if leakage_checked else None
+                   int((g["word_count"] < leakage.WORDS).sum())] for name, g in rows.groupby("set", sort=False)]) if leakage_checked else None
 
     test_ablation, dev_ablation = ablation(test), ablation(rows[dev])
     ablation_table = table("Switch off one check: change in percentage points (95% interval)",
@@ -159,7 +159,9 @@ def run():
         + (f"**WARNING: changed since the freeze: {', '.join(changed)}. The test is not clean any more.**" if changed
            else "The fingerprint still matches: nothing changed since."),
         "The old 700 emails are only a dev set: the rules may have been written while looking at them.",
-        ("The leakage table shows how many emails were in the ML model's training data." if leakage_checked else
+        (f"**Leakage check:** {int(seen[~dev].sum())} of the {int((~dev).sum()):,} fresh emails were in the ML model's training data, "
+         f"and {int(seen[old_normal].sum())} of the {int(old_normal.sum())} old Enron emails. The first column leaves the seen fresh emails out. "
+         "The old false positive rate says little: the model was trained on almost all of those normal emails." if leakage_checked else
          "**Leakage check not run.** It needs the ML model's training file (Emails.csv, 630 MB), which was not available. So some "
          "emails, old or fresh, may have been in the training data of the ML model, and its results may be too good. The other "
          "checks are hand-written rules and can't have this problem."),

@@ -100,7 +100,13 @@ sequenceDiagram
 
 Recall stayed high on new emails, but false alarms went up: the rate is highest on newsletters (72.4%), and the ML model is the main cause.
 Suspicious counts as flagged (it goes to a human). The old 700 emails were used during development, so their numbers are optimistic.
-The check for training-data leakage has not been run yet. All the details: [`EVALUATION.md`](EVALUATION.md).
+
+**Training-data leakage check.** Some test emails were already in the ML model's training data:
+
+- **Fresh test set: 5 of 5,150** (0 phishing, 5 normal). Without them the result is the same: recall 87.6%, wrongly flagged 13.6%, accuracy 86.7%.
+- **Old set: 491 of the 500 normal emails** (0 of the 200 phishing). So the old 0.6% says little: the model had already seen those emails.
+
+All the details: [`EVALUATION.md`](EVALUATION.md).
 
 Speed: ~12 ms per email (no LLM).
 
@@ -141,7 +147,7 @@ The web app has 9 pages: Overview, Approvals, Phishing, Incidents, Costs, Arabic
 | ML | scikit-learn phishing model, pandas, NumPy |
 | Backend | FastAPI, SQLite, SMTP alerts (dry-run by default) |
 | Frontend | React, TypeScript, Vite, Tailwind, Recharts |
-| Quality | pytest (197 tests with a fake LLM, no API key needed), GitHub Actions |
+| Quality | pytest (198 tests with a fake LLM, no API key needed), GitHub Actions |
 
 ## Run it
 
@@ -224,7 +230,6 @@ docs/                project story, demo script, deployment, screenshots
 - Next, from the results in [`EVALUATION.md`](EVALUATION.md):
   - retrain the ML model on more varied normal emails (newsletters, mailing lists), to lower the false alarms;
   - fix the SPF / DKIM / DMARC scoring: attackers can pass these checks too, and passing them hides some attacks;
-  - run the training-data leakage check;
   - fix the Cost Watchdog's severity thresholds, so they follow the company's cost policy.
 - Later: deploy a live demo, add tracing for agent steps, and run the LLM evaluation on the full dataset.
 

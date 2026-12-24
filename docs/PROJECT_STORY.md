@@ -17,7 +17,7 @@ The agent collects evidence, an LLM explains it, and Sentinel sends alerts and a
 | 3. Automated Actions | Reply to employee, alert email, daily brief, web dashboard (React) |
 | 4. Workflow Orchestration | LangGraph routes each event to the right agent |
 | 5. Presentation | Notebook + this document + demo video |
-| 6. Testing & Evaluation | 197 automated tests + measured with frozen rules on 5,150 fresh real emails (87.6% detection, 13.5% false alarms; on the old 700 development emails: 90.5% and 0.6%) and on 4,272 real reviews. Details: [`EVALUATION.md`](../EVALUATION.md) |
+| 6. Testing & Evaluation | 198 automated tests + measured with frozen rules on 5,150 fresh real emails (87.6% detection, 13.5% false alarms; on the old 700 development emails: 90.5% and 0.6%) and on 4,272 real reviews. Details: [`EVALUATION.md`](../EVALUATION.md) |
 
 ## 3. Architecture
 
@@ -94,7 +94,7 @@ The other agents work the same way with their own tools: log tools + runbook (In
 - [x] Evaluation with frozen rules on fresh emails (`EVALUATION.md`)
 - [ ] Retrain the ML model on more varied normal emails (newsletters, mailing lists)
 - [ ] Fix the SPF / DKIM / DMARC scoring
-- [ ] Run the training-data leakage check
+- [x] Run the training-data leakage check (5 of 5,150 fresh emails seen in training; 491 of the 500 old normal ones)
 - [ ] Fix the Cost Watchdog's severity thresholds
 - [ ] Deploy + demo video + LinkedIn post
 
