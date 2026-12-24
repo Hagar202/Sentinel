@@ -17,7 +17,7 @@ The agent collects evidence, an LLM explains it, and Sentinel sends alerts and a
 | 3. Automated Actions | Reply to employee, alert email, daily brief, web dashboard (React) |
 | 4. Workflow Orchestration | LangGraph routes each event to the right agent |
 | 5. Presentation | Notebook + this document + demo video |
-| 6. Testing & Evaluation | 188 automated tests + measured on 700 real emails (90.5% detection, 0.6% false alarms) and 4,272 real reviews |
+| 6. Testing & Evaluation | 197 automated tests + measured with frozen rules on 5,150 fresh real emails (87.6% detection, 13.5% false alarms; on the old 700 development emails: 90.5% and 0.6%) and on 4,272 real reviews. Details: [`EVALUATION.md`](../EVALUATION.md) |
 
 ## 3. Architecture
 
@@ -73,7 +73,7 @@ The other agents work the same way with their own tools: log tools + runbook (In
 | 10 | Agent 3: are we wasting money on AI? (real LLM traffic) | `cost_agent.py` |
 | 11 | Agent 4: what do customers complain about? (real Arabic reviews) | `voc_agent.py` |
 | 12 | How do the agents connect? | `orchestrator.py` |
-| 13 | How good is it on real data? | `evaluation.py` |
+| 13 | How good is it on real data? | `evaluation.py`, `eval/` |
 
 ## 5b. The four agents
 
@@ -91,6 +91,11 @@ The other agents work the same way with their own tools: log tools + runbook (In
 - [x] Real data for every agent (`datasets/README.md`)
 - [x] Professional web app: FastAPI REST API + React (9 pages)
 - [x] Gemini API key in `.env` and a run with the real LLM
+- [x] Evaluation with frozen rules on fresh emails (`EVALUATION.md`)
+- [ ] Retrain the ML model on more varied normal emails (newsletters, mailing lists)
+- [ ] Fix the SPF / DKIM / DMARC scoring
+- [ ] Run the training-data leakage check
+- [ ] Fix the Cost Watchdog's severity thresholds
 - [ ] Deploy + demo video + LinkedIn post
 
 ## 6. Key decisions

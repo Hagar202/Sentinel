@@ -88,17 +88,21 @@ sequenceDiagram
 
 ## Results on real data
 
-**Rules + ML model (the guardrail), all 700 labelled emails:**
+**Rules + ML model (the guardrail), no LLM.** The rules were frozen before the first run on the fresh emails:
 
-| Measure | Result |
-| --- | --- |
-| Phishing detected | **90.5%** (200 real phishing emails) |
-| Normal emails wrongly flagged | **0.6%** (500 real normal emails) |
-| Precision | **98.4%** |
-| Accuracy | **96.9%** |
-| Speed | ~5 ms per email (no LLM) |
+| Measure | Dev set: the old 700 emails | Fresh test set (95% confidence interval) |
+| --- | --- | --- |
+| Emails | 200 phishing + 500 normal | 1,000 new phishing + 4,150 new normal |
+| Phishing detected (recall) | 90.5% | **87.6%** (85.5-89.6) |
+| Normal emails wrongly flagged | 0.6% | **13.5%** (12.6-14.6) |
+| Precision | 98.4% | **60.9%** (59.0-62.8) |
+| Accuracy | 96.9% | **86.7%** (85.7-87.6) |
 
-Suspicious counts as flagged (it goes to a human). These 700 emails were used during development, so these numbers may be optimistic.
+Recall stayed high on new emails, but false alarms went up: the rate is highest on newsletters (72.4%), and the ML model is the main cause.
+Suspicious counts as flagged (it goes to a human). The old 700 emails were used during development, so their numbers are optimistic.
+The check for training-data leakage has not been run yet. All the details: [`EVALUATION.md`](EVALUATION.md).
+
+Speed: ~5 ms per email (no LLM).
 
 **Rules vs LLM agent vs LLM agent + guardrail** (same 10 phishing + 10 normal emails, Gemini):
 
@@ -136,7 +140,7 @@ The web app has 9 pages: Overview, Approvals, Phishing, Incidents, Costs, Arabic
 | ML | scikit-learn phishing model, pandas, NumPy |
 | Backend | FastAPI, SQLite, SMTP alerts (dry-run by default) |
 | Frontend | React, TypeScript, Vite, Tailwind, Recharts |
-| Quality | pytest (188 tests with a fake LLM, no API key needed), GitHub Actions |
+| Quality | pytest (197 tests with a fake LLM, no API key needed), GitHub Actions |
 
 ## Run it
 
@@ -198,6 +202,7 @@ sentinel/
   email_reader.py    email -> simple dictionary
   memory.py          SQLite: results, "seen before?", human decisions
   evaluation.py      rules vs LLM agent vs LLM agent + guardrail
+  eval/              the evaluation with frozen rules: python -m sentinel.eval -> EVALUATION.md
   reporter.py        alert emails, daily brief
   config.py          settings from .env
 api/main.py          FastAPI REST API (+ serves the React app)
@@ -214,9 +219,13 @@ docs/                project story, demo script, deployment, screenshots
 ## Limits and next steps
 
 - The LLM comparison uses a small sample (20 emails) because of the free API rate limit.
-- The Arabic sentiment baseline is a word list (68%); a fine-tuned Arabic model would do better.
-- In progress: a stricter evaluation with frozen rules, 1,000 new phishing emails never used before, a training-data leakage check, and 95% confidence intervals.
-- Next: deploy a live demo, add tracing for agent steps, and run the LLM evaluation on the full dataset.
+- The Arabic sentiment baseline is a word list (68%); a pretrained Arabic model (CAMeLBERT) was not significantly better on the held-out reviews.
+- Next, from the results in [`EVALUATION.md`](EVALUATION.md):
+  - retrain the ML model on more varied normal emails (newsletters, mailing lists), to lower the false alarms;
+  - fix the SPF / DKIM / DMARC scoring: attackers can pass these checks too, and passing them hides some attacks;
+  - run the training-data leakage check;
+  - fix the Cost Watchdog's severity thresholds, so they follow the company's cost policy.
+- Later: deploy a live demo, add tracing for agent steps, and run the LLM evaluation on the full dataset.
 
 ## Data and credits
 
