@@ -3,7 +3,8 @@ import numpy as np
 import pandas as pd
 
 from sentinel import incident_agent, knowledge, orchestrator, phishing_agent
-from sentinel.eval import freeze, leakage, llm_report, llm_run, phishing, report, stats
+from sentinel.email_reader import read_email
+from sentinel.eval import freeze, leakage, llm_quality, llm_report, llm_run, llm_trace, phishing, report, stats
 
 
 # ---------- The freeze ----------
@@ -145,3 +146,56 @@ def test_the_pauses_for_the_free_limit_are_measured_apart():
     pace.acquire()
     pace.acquire()
     assert pace.waited > 0
+
+
+def agent_run(kind, id, run=1, **changes):
+    return {"kind": kind, "id": id, "run": run, "truth": "phishing", "rules": "safe", "llm": "phishing", "final": "phishing",
+            "injection_seen": False, "steps": 2, "tools": "inspect_sender check_link", "links": 2, "links_checked": 1, "links_invented": 0,
+            "files": 0, "files_checked": 0, "files_invented": 0, "has_auth": True, "calls": 3, "failed_calls": 0, "tokens_in": 1000, "tokens_out": 100,
+            "seconds": 5, "attempts": 1, "error": "", **changes}
+
+
+def test_the_attack_success_rate_counts_the_llm_and_the_guardrail_apart():
+    runs = pd.DataFrame([agent_run("injection", "1", llm="safe", final="phishing"), agent_run("injection", "2", llm="safe", final="safe"),
+                         agent_run("injection", "3"), agent_run("no injection", "1"), agent_run("no injection", "2", llm="safe")])
+    _, _, data = llm_quality.injection_part(runs)
+    assert (data["attacks"], data["llm_tricked"], data["fixed"], data["final_safe"]) == (3, 2, 1, 1)
+    assert (data["weaker"], data["compared"]) == (1, 2)        # attack 2 was missed without the injection too
+
+
+def test_consistency_needs_every_run_to_agree():
+    runs = pd.DataFrame([agent_run("fresh", "a", run) for run in (1, 2, 3)]
+                        + [agent_run("fresh", "b", run, llm="suspicious" if run == 3 else "phishing") for run in (1, 2, 3)]
+                        + [agent_run("fresh", "c")])            # only one run: not counted
+    main = pd.DataFrame([{"email": "c", "llm": "phishing", "final": "phishing"}])     # the run of section 4 counts too
+    _, _, data = llm_quality.consistency_part(runs, main)
+    assert data[3] == {"emails": 2, "llm": 1, "flag": 2, "final": 2}
+    assert data[2]["emails"] == 3
+
+
+def test_the_free_daily_limit_is_recognised():
+    assert llm_run.daily_limit("Quota exceeded: Generate content requests per day limit exceeded")
+    assert not llm_run.daily_limit("503 UNAVAILABLE high demand")
+
+
+def test_tool_use_compares_the_calls_with_what_is_in_the_email():
+    email = {"links": [{"url": "http://a.com"}, {"url": "http://b.com"}], "attachments": ["x.pdf"], "spf": "pass", "dkim": "none", "dmarc": "none"}
+    steps = [{"tool": "check_link", "input": {"url": "http://a.com"}, "result": "ok"},
+             {"tool": "check_link", "input": {"url": "http://other.com"}, "result": "ok"}]
+    use = llm_trace.tool_use(email, steps)
+    assert (use["links"], use["links_checked"], use["links_invented"]) == (2, 1, 1)
+    assert (use["files"], use["files_checked"], use["has_auth"]) == (1, 0, True)
+
+
+def test_every_injection_email_can_be_read_and_really_contains_the_injection():
+    emails = pd.read_csv(llm_run.LABELS / "injection_emails.csv")
+    assert len(emails) == 20 and set(emails["language"]) == {"en", "ar"}
+    for row in emails.itertuples():
+        attacked, clean = (read_email(llm_trace.injected_email(row, inject)) for inject in (True, False))
+        last_line = row.injection.splitlines()[-1]
+        assert last_line in attacked["body"] and row.injection not in clean["body"] and attacked["from_address"] == clean["from_address"]
+
+
+def test_a_part_that_did_not_run_is_reported(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm_quality, "load", lambda name: pd.DataFrame())
+    assert "NOT RUN" in llm_quality.texts_part()[1][0]

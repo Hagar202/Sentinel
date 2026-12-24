@@ -63,7 +63,7 @@ def gemini_only():
 
 
 def daily_limit(error):
-    return "PerDay" in error
+    return "PerDay" in error or "per day" in error.lower()
 
 
 def save(rows, name):

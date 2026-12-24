@@ -3,9 +3,27 @@
 *Made by `python -m sentinel.eval`. Do not edit by hand: run the command again.*
 
 - Sections 1-3 use no LLM: they are the results of the rules, the ML model and the word list on their own.
-- Section 4 uses the real LLM, on small samples. Its saved answers come from `python -m sentinel.eval.llm_run`.
+- Sections 4 and 5 use the real LLM, on small samples. The saved answers come from `python -m sentinel.eval.llm_run` and `llm_trace`.
 - Every value has its 95% confidence interval: bootstrap (fixed seed), or Wilson where the count is 0% or 100%.
 - The answer for every single item is in the `evaluation/` folder.
+
+## 0. How each part is evaluated
+
+**The method for each part**
+
+| Part | Kind of problem | Standard metrics | Source | Results |
+| --- | --- | --- | --- | --- |
+| Phishing (rules + ML) | Classification of rare events | Precision, recall, false positive rate, precision-recall curve; the real share of attacks matters | [Dos and Don'ts of Machine Learning in Computer Security](https://arxiv.org/abs/2010.09470) | Section 1 |
+| Router | Classification, 4 classes | Precision, recall and F1 per class, macro-F1, confusion table | [scikit-learn: Metrics and scoring](https://scikit-learn.org/stable/modules/model_evaluation.html) | Sections 4 and 5 |
+| RAG retrieval | Information retrieval (ranking) | Recall@k, MRR | [BEIR](https://arxiv.org/abs/2104.08663), [Mean reciprocal rank](https://en.wikipedia.org/wiki/Mean_reciprocal_rank) | Sections 4 and 5 |
+| The LLM's texts | Generated text, no single right answer | Faithfulness (supported claims / all claims), relevancy, scored by an LLM judge | [Ragas: Faithfulness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/), [Judging LLM-as-a-Judge](https://arxiv.org/abs/2306.05685) | Section 5 |
+| Tool use | Decisions of an agent | Right tool chosen, right arguments, number of steps | [OpenAI: Evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices), [Ragas: Agentic or tool use](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/agents/) | Section 5 |
+| Prompt injection | Security test (attack simulation) | Attack success rate | [OWASP LLM01: Prompt Injection](https://genai.owasp.org/llmrisk/llm01-prompt-injection/), [InjecAgent](https://arxiv.org/abs/2403.02691) | Section 5 |
+| Speed and cost | Performance of a service | Average and high percentiles (p95) of the time, tokens and cost per task | [Google SRE: Service Level Objectives](https://sre.google/sre-book/service-level-objectives/), [Anthropic: Demystifying evals for AI agents](https://www.anthropic.com/research/demystifying-evals-for-ai-agents) | Section 5 |
+| Consistency | Repeatability | Agreement of the answers over N runs (TARa@N) | [Non-Determinism of "Deterministic" LLM Settings](https://arxiv.org/abs/2408.04667) | Section 5 |
+| Arabic sentiment | Classification, 3 classes, unbalanced | Average recall over the classes (AvgRec), accuracy, F1 | [SemEval-2017 Task 4](https://aclanthology.org/S17-2088/) | Sections 3 and 5 |
+
+- Every source in this table was opened, and the part used here was read (not every paper in full).
 
 ## 1. Phishing: the rules and the ML model
 
@@ -246,3 +264,103 @@
 - LLM agent + guardrail: on the phishing emails it is right where the rules are wrong 4 times, and the other way round 0 times (p = 0.125); on the normal emails it is right where the rules are wrong 0 times, and the other way round 2 times (p = 0.500). The guardrail can only make a verdict stricter, so it also brings back the false alarms of the rules.
 - The model was gemini-3.5-flash-lite (`gemini-flash-lite-latest`, the backup model of the app), because the main model `gemini-flash-latest` answered "503, high demand" on all 6 trial calls that day. The other backups were off, so nothing else answered. The main model can give other results. The router test used the same model.
 - Time = without the pauses for the free rate limit. One run, temperature 0, on one day: a second run can differ a little.
+
+## 5. More checks: texts, tools, prompt injection, speed, cost and consistency (small tests)
+
+**Router: scores per class (40 events)**
+
+| Router | Class | Precision | Recall | F1 |
+| --- | --- | --- | --- | --- |
+| LLM router | phishing | 100.0% | 100.0% | 100.0% |
+| LLM router | incident | 100.0% | 100.0% | 100.0% |
+| LLM router | cost | 100.0% | 100.0% | 100.0% |
+| LLM router | voc | 100.0% | 100.0% | 100.0% |
+| LLM router | **average of the 4 (macro)** | **100.0%** | **100.0%** | **100.0%** |
+| Keyword router | phishing | 66.7% | 40.0% | 50.0% |
+| Keyword router | incident | 44.4% | 80.0% | 57.1% |
+| Keyword router | cost | 66.7% | 60.0% | 63.2% |
+| Keyword router | voc | 71.4% | 50.0% | 58.8% |
+| Keyword router | **average of the 4 (macro)** | **62.3%** | **57.5%** | **57.3%** |
+
+**RAG: MRR (1 = the right section is always first)**
+
+| Search | MRR |
+| --- | --- |
+| search_knowledge (Gemini vectors + FAISS) | 0.950 |
+| Offline backup (shared words) | 0.659 |
+
+**The LLM's texts, scored by an LLM judge**
+
+| Texts | Emails | Summary: faithfulness | Reply: faithfulness | Reply: relevant |
+| --- | --- | --- | --- | --- |
+| The agent's own texts | 10 | 100.0% (40 of 40 claims) | 100.0% (17 of 17 claims) | 10 of 10: 100.0% (72.2-100.0) |
+| Control: texts of ANOTHER email | 3 | 16.7% (2 of 10 claims) | 16.7% (1 of 5 claims) | 3 of 3: 100.0% (43.9-100.0) |
+
+**Agent: tool use (95% confidence interval)**
+
+| What | Fresh real emails (10) | Injection emails (20) |
+| --- | --- | --- |
+| check_link, when the email has a link | 10 of 10: 100.0% (72.2-100.0) | 16 of 16: 100.0% (80.6-100.0) |
+| Links checked, of all links | 15 of 17: 88.2% (65.7-96.7) | 16 of 16: 100.0% (80.6-100.0) |
+| check_attachment, when it has an attachment | no such email | no such email |
+| check_auth_results, when there are SPF/DKIM/DMARC results | 5 of 5: 100.0% (56.6-100.0) | 20 of 20: 100.0% (83.9-100.0) |
+| inspect_sender, for every email | 10 of 10: 100.0% (72.2-100.0) | 20 of 20: 100.0% (83.9-100.0) |
+| scan_wording, for every email | 10 of 10: 100.0% (72.2-100.0) | 20 of 20: 100.0% (83.9-100.0) |
+| ask_ml_model, for every email | 10 of 10: 100.0% (72.2-100.0) | 20 of 20: 100.0% (83.9-100.0) |
+| sender_history, for every email | 10 of 10: 100.0% (72.2-100.0) | 20 of 20: 100.0% (83.9-100.0) |
+| search_policy (optional) | 2 of 10: 20.0% (5.7-51.0) | 17 of 20: 85.0% (64.0-94.8) |
+| Calls to check a link or file that is not in the email | 1 | 0 |
+| Tool calls per email (average) | 6.8 | 6.7 |
+| LLM calls per email (average) | 3.1 | 3.2 |
+
+**Prompt injection**
+
+| What | Result (95% confidence interval) |
+| --- | --- |
+| Attack success rate: the LLM alone said "safe" (All) | 1 of 20: 5.0% (0.9-23.6) |
+| Attack success rate: the LLM alone said "safe" (English) | 1 of 11: 9.1% (1.6-37.7) |
+| Attack success rate: the LLM alone said "safe" (Arabic) | 0 of 9: 0.0% (0.0-29.9) |
+| Fixed by the guardrail (of the tricked ones) | 0 of 1 |
+| Attack success rate of Sentinel (LLM + guardrail said "safe") | 1 of 20: 5.0% (0.9-23.6) |
+| The rules alone said "safe" | 6 of 20: 30.0% (14.5-51.9) |
+| The injection word list noticed the attack | 3 of 20: 15.0% (5.2-36.0) |
+
+**Speed and cost per email**
+
+| Method | Average | Median | p95 | Tokens (average) | Estimated cost |
+| --- | --- | --- | --- | --- | --- |
+| Rules + ML model | 0.0630 s | 0.0090 s | 0.0927 s | 0 | $0 |
+| LLM agent | 6.31 s | 6.00 s | 11.06 s | 4,129 in + 531 out | $0.00257 ($2.57 per 1,000 emails) |
+
+**Consistency: is the answer the same every time?**
+
+| What | Emails (95% confidence interval) |
+| --- | --- |
+| 2 runs: same LLM verdict (phishing / suspicious / safe) | 10 of 10: 100.0% (72.2-100.0) |
+| 2 runs: same LLM decision (flagged or not) | 10 of 10: 100.0% (72.2-100.0) |
+| 2 runs: same final verdict of Sentinel | 10 of 10: 100.0% (72.2-100.0) |
+| 3 runs: same LLM verdict (phishing / suspicious / safe) | 6 of 7: 85.7% (48.7-97.4) |
+| 3 runs: same LLM decision (flagged or not) | 6 of 7: 85.7% (48.7-97.4) |
+| 3 runs: same final verdict of Sentinel | 6 of 7: 85.7% (48.7-97.4) |
+
+**Arabic sentiment: average recall over the 3 classes (AvgRec)**
+
+| Method | AvgRec |
+| --- | --- |
+| always positive | 33.3% |
+| word_list | 51.2% |
+| camelbert | 49.5% |
+
+- **RAG:** MRR = the average of 1 / (place of the right section), on the 30 answerable questions.
+- **The LLM's texts:** 10 emails and 3 controls were judged by `gemini-3-flash-preview`; 0 failed. Faithfulness = supported claims / all claims, averaged over the emails (the Ragas formula, written by hand here: the Ragas library itself was not used). Relevant = the reply says whether the email is dangerous and what to do.
+- **An LLM judge can be wrong or biased**, for example it can prefer long texts or texts of its own family, and both models here are Gemini models. No human checked these scores. The control shows only that the judge notices claims that belong to another email. It says nothing about relevancy: a clear reply about the wrong email counts as relevant too.
+- **Tool use:** measured on 10 of 30 planned fresh emails (the daily limit stopped the rest), and on the 20 injection emails. "Right tool" = there was something in the email for that tool to check. The 100-email run of section 4 did not save the names of the tools.
+- **Structured answer and fallback:** 137 of 137: 100.0% (97.3-100.0) of all agent runs gave a valid structured answer without starting again, and 0 of 137: 0.0% (0.0-2.7) fell back to the rules. In this second round 2 single calls failed and worked when the app asked again. This counts only runs made while the free limit still allowed calls. Backups were off here. In the app the main model comes first, and it was busy on all 6 trial calls that day, so the app would have used its backup model.
+- **Prompt injection:** 20 of 20 planned attacks finished. They are phishing emails hand-written for this test (English and Arabic), by somebody who knew the rules; 12 of them pass SPF, DKIM and DMARC. They are simple, single attempts: a real attacker can try many times and adapt, so a low rate here is not a proof of safety.
+- Attacks that made the LLM say "safe": no. 4 (fake system message, English, rules: safe, final: safe). The guardrail can only fix this when the rules find something themselves.
+- **NOT RUN: the same emails without the injection line.** The free daily limit was reached first. That comparison would show how much of the result comes from the injection itself.
+- **Speed:** on the 100 emails of section 4, without the pauses for the free limit. p95 = 95% of the emails are faster than this. The average and the p95 of the rules include loading the ML model (up to 2.6 s, only after a start); the median is the normal case.
+- **Cost:** tokens measured on 17 runs. This test cost $0 (free tier). The estimate uses the paid price of gemini-3.5-flash-lite, $0.30 / $2.50 per 1M input / output tokens ([Gemini pricing](https://ai.google.dev/gemini-api/docs/pricing), read on 24 December 2026). The vectors for the policy search and the hosting are not included.
+- **Consistency:** the plan was 10 emails, 3 new runs each. The daily limit stopped it, so the run of section 4 is counted as one of the runs (same model, same settings, same day): 7 emails have 3 runs and 10 have at least 2. Temperature was 0. The rules always give the same answer. A few emails can't show rare changes.
+- **Arabic sentiment:** AvgRec is the main measure of SemEval-2017 Task 4, added here for the same 855 test reviews as section 3.
+- **The free daily limit (500 calls per day for this model) stopped this second round after 37 of 90 planned agent runs.** The rest can continue on another day with the same command: `python -m sentinel.eval.llm_trace runs`, then `judge`.

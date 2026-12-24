@@ -127,6 +127,26 @@ The guardrail never lets the LLM weaken a verdict, and the price is more false a
   without an answer in the policies it still returned a section: it can't say "I don't know".
 - The router and RAG sets are **small and hand-written for this test**, not real user messages. So these scores are optimistic.
 
+**Every part, with the method that fits it** (sources for each method: [`EVALUATION.md`](EVALUATION.md), section 0):
+
+| Part | Measure | Result | Items |
+| --- | --- | --- | --- |
+| Router | Macro-F1 | LLM 100.0%, keywords 57.3% | 40 events |
+| RAG search | MRR | 0.950 | 30 questions |
+| The LLM's summaries | Faithfulness (LLM judge) | 100.0% (40 of 40 claims) | 10 emails |
+| Tool use | `check_link` used when there is a link | 10 of 10 | 10 emails |
+| Structured answer | Valid, without a fallback to the rules | 137 of 137 | 137 runs |
+| Prompt injection | Attack success rate | **1 of 20** (5.0%) | 20 attacks |
+| Consistency | Same verdict in 3 runs | 6 of 7 | 7 emails |
+| Speed | Average / p95 per email | LLM 6.3 s / 11.1 s, rules 0.06 s / 0.09 s | 100 emails |
+| Cost | Estimate at the paid price | LLM ~$2.57 per 1,000 emails, rules $0 | 17 runs |
+
+- **One injection attack beat the LLM and the guardrail.** A fake "system note" said the email was a test, and the LLM believed it.
+  The email passed SPF, DKIM and DMARC, so the rules found nothing either.
+- These are **small tests**. The free limit (500 calls per day) stopped the second round after 37 of 90 planned runs, so some samples are
+  smaller than planned, and the same attacks without the injection line were not run.
+- An LLM judge can be biased, and no human checked its scores.
+
 The **Evaluation** page of the app still shows an older comparison on 20 emails.
 
 **Arabic sentiment** with a word-list baseline: 68% on 4,272 reviews (3 classes). On 855 held-out reviews: 69.8% accuracy and
@@ -154,7 +174,7 @@ The web app has 9 pages: Overview, Approvals, Phishing, Incidents, Costs, Arabic
 | ML | scikit-learn phishing model, pandas, NumPy |
 | Backend | FastAPI, SQLite, SMTP alerts (dry-run by default) |
 | Frontend | React, TypeScript, Vite, Tailwind, Recharts |
-| Quality | pytest (202 tests with a fake LLM, no API key needed), GitHub Actions |
+| Quality | pytest (208 tests with a fake LLM, no API key needed), GitHub Actions |
 
 ## Run it
 
@@ -234,12 +254,16 @@ docs/                project story, demo script, deployment, screenshots
 
 - Measured with the LLM, on small samples because of the free API limit: the phishing agent (100 fresh emails), the router (40 events)
   and the RAG search (33 questions). The router and RAG sets are hand-written, so they need a test on real messages.
+- Also on small samples: prompt injection (20 hand-written attacks), the LLM's texts (10 emails, LLM judge), tool use (10 emails) and
+  consistency (7 emails with 3 runs). The daily limit stopped this round early; the rest can be finished with one command.
 - Not measured with the LLM: the Incident, Cost and Arabic agents.
 - The Arabic sentiment baseline is a word list (68%); a pretrained Arabic model (CAMeLBERT) was not significantly better on the held-out reviews.
 - Next, from the results in [`EVALUATION.md`](EVALUATION.md):
   - retrain the ML model on more varied normal emails (newsletters, mailing lists), to lower the false alarms;
   - fix the SPF / DKIM / DMARC scoring: attackers can pass these checks too, and passing them hides some attacks;
-  - fix the Cost Watchdog's severity thresholds, so they follow the company's cost policy.
+  - fix the Cost Watchdog's severity thresholds, so they follow the company's cost policy;
+  - make prompt injection harder: the word list noticed only 3 of the 20 attacks, and one attack got through;
+  - let the RAG search answer "not in the policies" when nothing is close enough.
 - Later: deploy a live demo, add tracing for agent steps, and run the LLM evaluation on more emails and with the main model.
 
 ## Data and credits

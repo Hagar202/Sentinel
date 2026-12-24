@@ -1,0 +1,14 @@
+kind,id,judge,reply_by_llm,error,summary_claims,summary_supported,reply_claims,reply_supported,reply_relevant
+real,sample-6691.eml,gemini-3-flash-preview,True,,6,6,1,1,True
+real,01255.d61d01eff7256b5b4e9ec26e75c7c1a2,gemini-3-flash-preview,True,,3,3,3,3,True
+real,sample-9508.eml,gemini-3-flash-preview,True,,6,6,2,2,True
+control,sample-9508.eml,gemini-3-flash-preview,True,,4,2,2,1,True
+real,01969.cf0d52e9e3e36aad1531882f263d2c16,gemini-3-flash-preview,True,,3,3,2,2,True
+real,sample-9517.eml,gemini-3-flash-preview,True,,5,5,2,2,True
+real,01585.b819696d5221a8f929902b77a2fc966b,gemini-3-flash-preview,True,,4,4,2,2,True
+control,01585.b819696d5221a8f929902b77a2fc966b,gemini-3-flash-preview,True,,4,0,1,0,True
+real,sample-8521.eml,gemini-3-flash-preview,True,,4,4,1,1,True
+real,00298.8b7d79e9cff4860a08188dd3d0c4ceb9,gemini-3-flash-preview,True,,3,3,1,1,True
+real,sample-5143.eml,gemini-3-flash-preview,True,,4,4,1,1,True
+control,sample-5143.eml,gemini-3-flash-preview,True,,2,0,2,0,True
+real,00151.4ecb35a7f837a0240663d3bbc5c8dbe8,gemini-3-flash-preview,True,,2,2,2,2,True
