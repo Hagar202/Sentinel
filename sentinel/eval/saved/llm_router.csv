@@ -1,0 +1,41 @@
+id,llm,keywords,reason,model
+1,phishing,phishing,The event describes a suspicious email requesting password confirmation.,gemini-3.5-flash-lite
+2,phishing,incident,"The email involves a suspicious tracking link requesting a fee, which is a classic phishing indicator.",gemini-3.5-flash-lite
+3,phishing,incident,This is a classic executive impersonation phishing attempt requesting gift cards.,gemini-3.5-flash-lite
+4,phishing,phishing,The event describes a suspicious email with a deceptive sender address and asks about opening an attachment.,gemini-3.5-flash-lite
+5,phishing,cost,This event involves a suspicious payment redirection request via email which is a common phishing and Business Email Compromise tactic.,gemini-3.5-flash-lite
+6,phishing,phishing,The event describes a suspicious email requesting password input via a link.,gemini-3.5-flash-lite
+7,phishing,phishing,The user received a suspicious message asking for sensitive banking information like card number and activation code.,gemini-3.5-flash-lite
+8,phishing,cost,"The user received an unexpected compressed file disguised as an invoice, which is a common phishing tactic.",gemini-3.5-flash-lite
+9,phishing,incident,"The email involves a suspicious request for money and secrecy from an unknown address, which is a classic phishing indicator.",gemini-3.5-flash-lite
+10,phishing,incident,"This event describes a suspicious email or message demanding a login to prevent server deletion, which is a classic phishing tactic.",gemini-3.5-flash-lite
+11,incident,incident,"The website is down, which requires investigation by the incident response agent.",gemini-3.5-flash-lite
+12,incident,incident,Repeated failed SSH logins from a single IP address indicate a brute-force attack on server infrastructure.,gemini-3.5-flash-lite
+13,incident,incident,Servers returning error 500 indicate an application failure or outage requiring incident response.,gemini-3.5-flash-lite
+14,incident,incident,An unauthorized login and account creation on a production machine represents a critical security incident.,gemini-3.5-flash-lite
+15,incident,phishing,The mail server is down and experiencing disk storage issues.,gemini-3.5-flash-lite
+16,incident,incident,السيرفر لا يعمل ولا يمكن للمستخدمين الوصول إلى النظام.,gemini-3.5-flash-lite
+17,incident,incident,الموقع بطيء جدا ويظهر أخطاء مما يشير إلى مشكلة في الخوادم.,gemini-3.5-flash-lite
+18,incident,incident,This is a brute force attack on a production server which requires incident response.,gemini-3.5-flash-lite
+19,incident,incident,قاعدة البيانات لا تتجاوب والتطبيق متوقف بالكامل مما يشكل حادثة تقنية تستدعي التدخل.,gemini-3.5-flash-lite
+20,incident,voc,The checkout service crashing prevents payments and requires immediate technical intervention.,gemini-3.5-flash-lite
+21,cost,cost,The event concerns a sudden increase in OpenAI billing expenses.,gemini-3.5-flash-lite
+22,cost,cost,The event inquires about AI budget utilization and spending.,gemini-3.5-flash-lite
+23,cost,cost,"The event asks about cloud spending, budgeting, and moving to a cheaper AI model.",gemini-3.5-flash-lite
+24,cost,cost,The event describes excessive token spending and cloud costs due to huge prompts.,gemini-3.5-flash-lite
+25,cost,incident,"This event asks about token usage and ROI for GPT-4o, which falls under AI spending and budget management.",gemini-3.5-flash-lite
+26,cost,cost,The user is inquiring about the increase in AI spending and wants to know the cause.,gemini-3.5-flash-lite
+27,cost,cost,The user is asking about the current spending on the model budget.,gemini-3.5-flash-lite
+28,cost,incident,The user is asking about using a smaller model to save money on AI spending.,gemini-3.5-flash-lite
+29,cost,phishing,The event discusses cloud AI spending exceeding the budget.,gemini-3.5-flash-lite
+30,cost,voc,The event mentions high token consumption and the need to reduce spending.,gemini-3.5-flash-lite
+31,voc,voc,This event asks about customer complaints in product reviews.,gemini-3.5-flash-lite
+32,voc,voc,The event reports a drop in customer ratings and feedback scores.,gemini-3.5-flash-lite
+33,voc,voc,This event requests a summary of customer feedback received after a sale.,gemini-3.5-flash-lite
+34,voc,incident,Customer feedback regarding product defects should be handled by the voice of customer agent.,gemini-3.5-flash-lite
+35,voc,incident,This event contains customer feedback and complaints regarding delivery issues.,gemini-3.5-flash-lite
+36,voc,voc,This event asks about customer complaints and feedback.,gemini-3.5-flash-lite
+37,voc,voc,"The user is asking for a summary of product reviews, which falls under voice of customer feedback.",gemini-3.5-flash-lite
+38,voc,incident,The event contains customer complaints and negative feedback about the product being perceived as counterfeit.,gemini-3.5-flash-lite
+39,voc,incident,The customer is complaining about the price versus quality.,gemini-3.5-flash-lite
+40,voc,cost,This customer feedback concerns pricing perceptions compared to competitors.,gemini-3.5-flash-lite

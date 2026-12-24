@@ -1,8 +1,9 @@
 """Tests of the evaluation package. They use small made-up data: no downloads, no LLM."""
 import numpy as np
+import pandas as pd
 
-from sentinel import incident_agent, phishing_agent
-from sentinel.eval import freeze, leakage, phishing, report, stats
+from sentinel import incident_agent, knowledge, orchestrator, phishing_agent
+from sentinel.eval import freeze, leakage, llm_report, llm_run, phishing, report, stats
 
 
 # ---------- The freeze ----------
@@ -106,3 +107,41 @@ def test_a_quiet_ssh_log_does_not_crash_the_incident_agent(tmp_path):
     result = incident_agent.analyze_incident(incident_agent.read_ssh_log(ssh), incident_agent.read_web_log(web),
                                              use_llm=False, remember=False)
     assert result["verdict"] == "ok"
+
+
+# ---------- With the LLM: the labels and the saved answers (no LLM call) ----------
+def test_the_router_events_are_balanced_and_the_questions_use_every_policy_section():
+    events = pd.read_csv(llm_run.LABELS / "router_events.csv")
+    assert events["agent"].value_counts().to_dict() == dict.fromkeys(["phishing", "incident", "cost", "voc"], 10)
+    questions = pd.read_csv(llm_run.LABELS / "rag_questions.csv", keep_default_na=False)
+    known = questions[questions["document"] != "none"]
+    assert set(known["document"] + " / " + known["section"]) == {llm_run.title(c) for c in knowledge.load_chunks()}
+    assert (len(known), len(questions)) == (30, 33)
+
+
+def test_the_saved_keyword_answers_are_what_the_code_says_today():
+    """The keyword router needs no LLM, so we can check the saved answers again."""
+    _, _, data, rows = llm_report.router_part()
+    assert rows["keywords"].tolist() == [orchestrator.keyword_route(text)[0] for text in rows["text"]]
+    assert data["llm"]["total"] == 40
+
+
+def test_failed_emails_are_counted_but_not_measured(tmp_path, monkeypatch):
+    def row(truth, rules, llm, final):
+        return {"set": "s", "email": "e", "truth": truth, "rules": rules, "llm": llm, "final": final,
+                "rules_seconds": 0.01, "seconds": 5, "model": "gemini-x", "error": ""}
+    pd.DataFrame([row("phishing", "safe", "phishing", "phishing"), row("normal", "suspicious", "safe", "suspicious"),
+                  row("phishing", "phishing", "phishing", "phishing"), row("normal", "safe", "safe", "safe"),
+                  row("phishing", "phishing", "error", "phishing")]).to_csv(tmp_path / "llm_agent.csv", index=False)
+    monkeypatch.setattr(llm_report, "SAVED", tmp_path)
+    _, _, data, _ = llm_report.agent_part()
+    assert (data["tried"], data["finished"]) == (5, 4)
+    assert [data["methods"][m]["recall"]["value"] for m in ("rules", "llm", "final")] == [0.5, 1, 1]
+    assert [data["methods"][m]["fpr"]["value"] for m in ("rules", "llm", "final")] == [0.5, 0, 0.5]
+
+
+def test_the_pauses_for_the_free_limit_are_measured_apart():
+    pace = llm_run.Pace(requests_per_second=20, max_bucket_size=1)
+    pace.acquire()
+    pace.acquire()
+    assert pace.waited > 0

@@ -2,7 +2,8 @@
 
 *Made by `python -m sentinel.eval`. Do not edit by hand: run the command again.*
 
-- No LLM was used: these are the results of the rules, the ML model and the word list on their own.
+- Sections 1-3 use no LLM: they are the results of the rules, the ML model and the word list on their own.
+- Section 4 uses the real LLM, on small samples. Its saved answers come from `python -m sentinel.eval.llm_run`.
 - Every value has its 95% confidence interval: bootstrap (fixed seed), or Wilson where the count is 0% or 100%.
 - The answer for every single item is in the `evaluation/` folder.
 
@@ -163,3 +164,85 @@
 - McNemar test, word list vs CAMeLBERT: only the word list is right on 115 reviews, only CAMeLBERT on 94; p = 0.166.
 - The word list has an advantage: its authors built it from this same review collection, so it may have seen the test reviews. CAMeLBERT was fine-tuned on tweets, never on product reviews.
 - Model: CAMeL-Lab/bert-base-arabic-camelbert-da-sentiment, version b0df630d, used as published (no training here).
+
+## 4. With the LLM: router, RAG and phishing agent (small tests)
+
+**Router: right agent chosen (95% confidence interval)**
+
+| Events | LLM router | Keyword router (offline) |
+| --- | --- | --- |
+| All events | 40 of 40: 100.0% (91.2-100.0) | 23 of 40: 57.5% (42.2-71.5) |
+| English | 24 of 24: 100.0% (86.2-100.0) | 13 of 24: 54.2% (35.1-72.1) |
+| Arabic | 16 of 16: 100.0% (80.6-100.0) | 10 of 16: 62.5% (38.6-81.5) |
+| Tricky | 19 of 19: 100.0% (83.2-100.0) | 3 of 19: 15.8% (5.5-37.6) |
+| Not tricky | 21 of 21: 100.0% (84.5-100.0) | 20 of 21: 95.2% (77.3-99.2) |
+
+**Confusion table: LLM router (rows = right agent, columns = chosen agent)**
+
+| Right agent | phishing | incident | cost | voc |
+| --- | --- | --- | --- | --- |
+| phishing | 10 | 0 | 0 | 0 |
+| incident | 0 | 10 | 0 | 0 |
+| cost | 0 | 0 | 10 | 0 |
+| voc | 0 | 0 | 0 | 10 |
+
+**Confusion table: keyword router (rows = right agent, columns = chosen agent)**
+
+| Right agent | phishing | incident | cost | voc |
+| --- | --- | --- | --- | --- |
+| phishing | 4 | 4 | 2 | 0 |
+| incident | 1 | 8 | 0 | 1 |
+| cost | 1 | 2 | 6 | 1 |
+| voc | 0 | 4 | 1 | 5 |
+
+**RAG: is the right policy section found? (95% confidence interval)**
+
+| Search | Recall@1 (it is the first result) | Recall@2 (it is in the first two) |
+| --- | --- | --- |
+| search_knowledge (Gemini vectors + FAISS) | 27 of 30: 90.0% (74.4-96.5) | 30 of 30: 100.0% (88.6-100.0) |
+| Offline backup (shared words) | 16 of 30: 53.3% (36.1-69.8) | 21 of 30: 70.0% (52.1-83.3) |
+
+**RAG: questions where the first result is wrong**
+
+| Question | Right section | First result | Second result |
+| --- | --- | --- | --- |
+| May I answer the sender while I wait for the security team? | security_policy / Reporting suspicious email | security_policy / Response to confirmed phishing | security_policy / Reporting suspicious email |
+| Should we delete the logs of a compromised server? | incident_runbook / Attacker logged in | incident_runbook / Severity levels | incident_runbook / Attacker logged in |
+| Which numbers should I send to the CTO about our AI use? | ai_cost_policy / Reports | ai_cost_policy / Monthly budget | ai_cost_policy / Reports |
+
+**RAG: questions with NO answer in the policies**
+
+| Question | What it returns anyway | Similarity |
+| --- | --- | --- |
+| How many vacation days do employees get per year? | ai_cost_policy / Monthly budget | 0.596 |
+| What is the laptop replacement policy? | ai_cost_policy / Monthly budget | 0.600 |
+| Which backup software do we use for the database? | security_policy / Official domains | 0.597 |
+
+**Phishing agent on the same 100 fresh emails (50 phishing + 50 normal): value (95% confidence interval)**
+
+| Method | Recall (attacks caught) | False positive rate | Precision | Accuracy | Average time per email |
+| --- | --- | --- | --- | --- | --- |
+| Rules + ML model | 92.0% (84.0-98.0) | 20.0% (10.0-32.0) | 82.1% (74.1-90.4) | 86.0% (79.0-92.0) | 0.06 s |
+| LLM agent alone | 100.0% (92.9-100.0) | 12.0% (4.0-22.0) | 89.3% (82.0-96.2) | 94.0% (89.0-98.0) | 6.31 s |
+| LLM agent + guardrail (Sentinel) | 100.0% (92.9-100.0) | 24.0% (14.0-36.0) | 80.6% (73.5-87.7) | 88.0% (82.0-93.0) | 6.31 s |
+
+**Verdicts**
+
+| Method | Truth | phishing | suspicious | safe | unreadable |
+| --- | --- | --- | --- | --- | --- |
+| Rules + ML model | phishing | 34 | 12 | 4 | 0 |
+| Rules + ML model | normal | 0 | 10 | 40 | 0 |
+| LLM agent alone | phishing | 49 | 1 | 0 | 0 |
+| LLM agent alone | normal | 0 | 6 | 44 | 0 |
+| LLM agent + guardrail (Sentinel) | phishing | 49 | 1 | 0 | 0 |
+| LLM agent + guardrail (Sentinel) | normal | 0 | 12 | 38 | 0 |
+
+- **Router: 40 short events, hand-written for this test** (10 per agent, 16 in Arabic, 19 tricky). They are not messages of real users, and their writer knew the agents and the keyword list. So this small set can't show how the router does on real messages. The labels were committed before the first run.
+- McNemar test, LLM vs keywords: only the LLM is right on 17 events, only the keywords on 0; p < 0.001.
+- **RAG: 30 questions, two for each of the 15 policy sections, plus 3 without an answer, all hand-written for this test** by somebody who had read the policies. English only. A small set on 3 short documents: with more documents the search is harder. The agents use only the first result, so Recall@1 is the number that matters.
+- The search has no "I don't know": it always returns the closest section. The unanswerable questions got a similarity of 0.596-0.600; the lowest one of an answerable question is 0.674.
+- **LLM agent: 100 of the 100 planned emails were tried, 100 finished**, 0 failed (they are left out of all three methods). Random sample of the fresh test emails, seed 42, without the emails that were in the ML model's training data.
+- Same emails, compared with the rules (McNemar test). LLM agent alone: on the phishing emails it is right where the rules are wrong 4 times, and the other way round 0 times (p = 0.125); on the normal emails it is right where the rules are wrong 6 times, and the other way round 2 times (p = 0.289).
+- LLM agent + guardrail: on the phishing emails it is right where the rules are wrong 4 times, and the other way round 0 times (p = 0.125); on the normal emails it is right where the rules are wrong 0 times, and the other way round 2 times (p = 0.500). The guardrail can only make a verdict stricter, so it also brings back the false alarms of the rules.
+- The model was gemini-3.5-flash-lite (`gemini-flash-lite-latest`, the backup model of the app), because the main model `gemini-flash-latest` answered "503, high demand" on all 6 trial calls that day. The other backups were off, so nothing else answered. The main model can give other results. The router test used the same model.
+- Time = without the pauses for the free rate limit. One run, temperature 0, on one day: a second run can differ a little.

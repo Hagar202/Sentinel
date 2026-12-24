@@ -110,17 +110,24 @@ All the details: [`EVALUATION.md`](EVALUATION.md).
 
 Speed: ~12 ms per email (no LLM).
 
-**Rules vs LLM agent vs LLM agent + guardrail** (same 10 phishing + 10 normal emails, Gemini):
+**With the LLM** (small tests with Gemini Flash-Lite, the app's backup model: the main one was overloaded that day).
+Phishing agent on the same 100 fresh emails, a random sample of 50 phishing + 50 normal (95% confidence interval):
 
-| Method | Detection | False alarms | Accuracy | Time per email |
+| Method | Recall | Normal emails wrongly flagged | Precision | Time per email |
 | --- | --- | --- | --- | --- |
-| Rules + ML | 80% | 0% | 90% | ~9 ms |
-| LLM agent | 90% | 0% | 95% | ~16 s |
-| LLM agent + guardrail | 90% | 0% | 95% | ~16 s |
+| Rules + ML | 92.0% (84.0-98.0) | 20.0% (10.0-32.0) | 82.1% (74.1-90.4) | 0.06 s |
+| LLM agent alone | 100.0% (92.9-100.0) | 12.0% (4.0-22.0) | 89.3% (82.0-96.2) | 6.3 s |
+| LLM agent + guardrail (Sentinel) | 100.0% (92.9-100.0) | 24.0% (14.0-36.0) | 80.6% (73.5-87.7) | 6.3 s |
 
-The LLM agent catches more phishing, but it is ~2,000× slower. That is why the fast rules run on every email and the
-LLM investigates. The LLM sample is small because of the free API rate limit; the full run is in the notebook
-(section 11) and on the **Evaluation** page.
+The LLM caught the 4 attacks that the rules missed, but 100 emails are too few to prove that it is better (p = 0.125).
+The guardrail never lets the LLM weaken a verdict, and the price is more false alarms.
+
+- **Router:** the LLM chose the right agent for 40 of 40 events, the offline keywords for 23 of 40 (57.5%).
+- **RAG:** the right policy section came first for 27 of 30 questions (90.0%), and in the first two for 30 of 30. For 3 questions
+  without an answer in the policies it still returned a section: it can't say "I don't know".
+- The router and RAG sets are **small and hand-written for this test**, not real user messages. So these scores are optimistic.
+
+The **Evaluation** page of the app still shows an older comparison on 20 emails.
 
 **Arabic sentiment** with a word-list baseline: 68% on 4,272 reviews (3 classes). On 855 held-out reviews: 69.8% accuracy and
 50.9% macro-F1. Always answering "positive" gets a higher accuracy (72.5%) but only 28.0% macro-F1, because it never finds an unhappy customer.
@@ -147,7 +154,7 @@ The web app has 9 pages: Overview, Approvals, Phishing, Incidents, Costs, Arabic
 | ML | scikit-learn phishing model, pandas, NumPy |
 | Backend | FastAPI, SQLite, SMTP alerts (dry-run by default) |
 | Frontend | React, TypeScript, Vite, Tailwind, Recharts |
-| Quality | pytest (198 tests with a fake LLM, no API key needed), GitHub Actions |
+| Quality | pytest (202 tests with a fake LLM, no API key needed), GitHub Actions |
 
 ## Run it
 
@@ -225,13 +232,15 @@ docs/                project story, demo script, deployment, screenshots
 
 ## Limits and next steps
 
-- The LLM comparison uses a small sample (20 emails) because of the free API rate limit.
+- Measured with the LLM, on small samples because of the free API limit: the phishing agent (100 fresh emails), the router (40 events)
+  and the RAG search (33 questions). The router and RAG sets are hand-written, so they need a test on real messages.
+- Not measured with the LLM: the Incident, Cost and Arabic agents.
 - The Arabic sentiment baseline is a word list (68%); a pretrained Arabic model (CAMeLBERT) was not significantly better on the held-out reviews.
 - Next, from the results in [`EVALUATION.md`](EVALUATION.md):
   - retrain the ML model on more varied normal emails (newsletters, mailing lists), to lower the false alarms;
   - fix the SPF / DKIM / DMARC scoring: attackers can pass these checks too, and passing them hides some attacks;
   - fix the Cost Watchdog's severity thresholds, so they follow the company's cost policy.
-- Later: deploy a live demo, add tracing for agent steps, and run the LLM evaluation on the full dataset.
+- Later: deploy a live demo, add tracing for agent steps, and run the LLM evaluation on more emails and with the main model.
 
 ## Data and credits
 

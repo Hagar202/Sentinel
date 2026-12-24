@@ -1,6 +1,7 @@
 {
  "intro": [
-  "No LLM was used: these are the results of the rules, the ML model and the word list on their own.",
+  "Sections 1-3 use no LLM: they are the results of the rules, the ML model and the word list on their own.",
+  "Section 4 uses the real LLM, on small samples. Its saved answers come from `python -m sentinel.eval.llm_run`.",
   "Every value has its 95% confidence interval: bootstrap (fixed seed), or Wilson where the count is 0% or 100%.",
   "The answer for every single item is in the `evaluation/` folder."
  ],
@@ -1340,6 +1341,505 @@
     },
     "test": 855,
     "dev": 3417
+   }
+  },
+  {
+   "id": "llm",
+   "title": "4. With the LLM: router, RAG and phishing agent (small tests)",
+   "text": [
+    "**Router: 40 short events, hand-written for this test** (10 per agent, 16 in Arabic, 19 tricky). They are not messages of real users, and their writer knew the agents and the keyword list. So this small set can't show how the router does on real messages. The labels were committed before the first run.",
+    "McNemar test, LLM vs keywords: only the LLM is right on 17 events, only the keywords on 0; p < 0.001.",
+    "**RAG: 30 questions, two for each of the 15 policy sections, plus 3 without an answer, all hand-written for this test** by somebody who had read the policies. English only. A small set on 3 short documents: with more documents the search is harder. The agents use only the first result, so Recall@1 is the number that matters.",
+    "The search has no \"I don't know\": it always returns the closest section. The unanswerable questions got a similarity of 0.596-0.600; the lowest one of an answerable question is 0.674.",
+    "**LLM agent: 100 of the 100 planned emails were tried, 100 finished**, 0 failed (they are left out of all three methods). Random sample of the fresh test emails, seed 42, without the emails that were in the ML model's training data.",
+    "Same emails, compared with the rules (McNemar test). LLM agent alone: on the phishing emails it is right where the rules are wrong 4 times, and the other way round 0 times (p = 0.125); on the normal emails it is right where the rules are wrong 6 times, and the other way round 2 times (p = 0.289).",
+    "LLM agent + guardrail: on the phishing emails it is right where the rules are wrong 4 times, and the other way round 0 times (p = 0.125); on the normal emails it is right where the rules are wrong 0 times, and the other way round 2 times (p = 0.500). The guardrail can only make a verdict stricter, so it also brings back the false alarms of the rules.",
+    "The model was gemini-3.5-flash-lite (`gemini-flash-lite-latest`, the backup model of the app), because the main model `gemini-flash-latest` answered \"503, high demand\" on all 6 trial calls that day. The other backups were off, so nothing else answered. The main model can give other results. The router test used the same model.",
+    "Time = without the pauses for the free rate limit. One run, temperature 0, on one day: a second run can differ a little."
+   ],
+   "tables": [
+    {
+     "title": "Router: right agent chosen (95% confidence interval)",
+     "columns": [
+      "Events",
+      "LLM router",
+      "Keyword router (offline)"
+     ],
+     "rows": [
+      [
+       "All events",
+       "40 of 40: 100.0% (91.2-100.0)",
+       "23 of 40: 57.5% (42.2-71.5)"
+      ],
+      [
+       "English",
+       "24 of 24: 100.0% (86.2-100.0)",
+       "13 of 24: 54.2% (35.1-72.1)"
+      ],
+      [
+       "Arabic",
+       "16 of 16: 100.0% (80.6-100.0)",
+       "10 of 16: 62.5% (38.6-81.5)"
+      ],
+      [
+       "Tricky",
+       "19 of 19: 100.0% (83.2-100.0)",
+       "3 of 19: 15.8% (5.5-37.6)"
+      ],
+      [
+       "Not tricky",
+       "21 of 21: 100.0% (84.5-100.0)",
+       "20 of 21: 95.2% (77.3-99.2)"
+      ]
+     ]
+    },
+    {
+     "title": "Confusion table: LLM router (rows = right agent, columns = chosen agent)",
+     "columns": [
+      "Right agent",
+      "phishing",
+      "incident",
+      "cost",
+      "voc"
+     ],
+     "rows": [
+      [
+       "phishing",
+       "10",
+       "0",
+       "0",
+       "0"
+      ],
+      [
+       "incident",
+       "0",
+       "10",
+       "0",
+       "0"
+      ],
+      [
+       "cost",
+       "0",
+       "0",
+       "10",
+       "0"
+      ],
+      [
+       "voc",
+       "0",
+       "0",
+       "0",
+       "10"
+      ]
+     ]
+    },
+    {
+     "title": "Confusion table: keyword router (rows = right agent, columns = chosen agent)",
+     "columns": [
+      "Right agent",
+      "phishing",
+      "incident",
+      "cost",
+      "voc"
+     ],
+     "rows": [
+      [
+       "phishing",
+       "4",
+       "4",
+       "2",
+       "0"
+      ],
+      [
+       "incident",
+       "1",
+       "8",
+       "0",
+       "1"
+      ],
+      [
+       "cost",
+       "1",
+       "2",
+       "6",
+       "1"
+      ],
+      [
+       "voc",
+       "0",
+       "4",
+       "1",
+       "5"
+      ]
+     ]
+    },
+    {
+     "title": "RAG: is the right policy section found? (95% confidence interval)",
+     "columns": [
+      "Search",
+      "Recall@1 (it is the first result)",
+      "Recall@2 (it is in the first two)"
+     ],
+     "rows": [
+      [
+       "search_knowledge (Gemini vectors + FAISS)",
+       "27 of 30: 90.0% (74.4-96.5)",
+       "30 of 30: 100.0% (88.6-100.0)"
+      ],
+      [
+       "Offline backup (shared words)",
+       "16 of 30: 53.3% (36.1-69.8)",
+       "21 of 30: 70.0% (52.1-83.3)"
+      ]
+     ]
+    },
+    {
+     "title": "RAG: questions where the first result is wrong",
+     "columns": [
+      "Question",
+      "Right section",
+      "First result",
+      "Second result"
+     ],
+     "rows": [
+      [
+       "May I answer the sender while I wait for the security team?",
+       "security_policy / Reporting suspicious email",
+       "security_policy / Response to confirmed phishing",
+       "security_policy / Reporting suspicious email"
+      ],
+      [
+       "Should we delete the logs of a compromised server?",
+       "incident_runbook / Attacker logged in",
+       "incident_runbook / Severity levels",
+       "incident_runbook / Attacker logged in"
+      ],
+      [
+       "Which numbers should I send to the CTO about our AI use?",
+       "ai_cost_policy / Reports",
+       "ai_cost_policy / Monthly budget",
+       "ai_cost_policy / Reports"
+      ]
+     ]
+    },
+    {
+     "title": "RAG: questions with NO answer in the policies",
+     "columns": [
+      "Question",
+      "What it returns anyway",
+      "Similarity"
+     ],
+     "rows": [
+      [
+       "How many vacation days do employees get per year?",
+       "ai_cost_policy / Monthly budget",
+       "0.596"
+      ],
+      [
+       "What is the laptop replacement policy?",
+       "ai_cost_policy / Monthly budget",
+       "0.600"
+      ],
+      [
+       "Which backup software do we use for the database?",
+       "security_policy / Official domains",
+       "0.597"
+      ]
+     ]
+    },
+    {
+     "title": "Phishing agent on the same 100 fresh emails (50 phishing + 50 normal): value (95% confidence interval)",
+     "columns": [
+      "Method",
+      "Recall (attacks caught)",
+      "False positive rate",
+      "Precision",
+      "Accuracy",
+      "Average time per email"
+     ],
+     "rows": [
+      [
+       "Rules + ML model",
+       "92.0% (84.0-98.0)",
+       "20.0% (10.0-32.0)",
+       "82.1% (74.1-90.4)",
+       "86.0% (79.0-92.0)",
+       "0.06 s"
+      ],
+      [
+       "LLM agent alone",
+       "100.0% (92.9-100.0)",
+       "12.0% (4.0-22.0)",
+       "89.3% (82.0-96.2)",
+       "94.0% (89.0-98.0)",
+       "6.31 s"
+      ],
+      [
+       "LLM agent + guardrail (Sentinel)",
+       "100.0% (92.9-100.0)",
+       "24.0% (14.0-36.0)",
+       "80.6% (73.5-87.7)",
+       "88.0% (82.0-93.0)",
+       "6.31 s"
+      ]
+     ]
+    },
+    {
+     "title": "Verdicts",
+     "columns": [
+      "Method",
+      "Truth",
+      "phishing",
+      "suspicious",
+      "safe",
+      "unreadable"
+     ],
+     "rows": [
+      [
+       "Rules + ML model",
+       "phishing",
+       "34",
+       "12",
+       "4",
+       "0"
+      ],
+      [
+       "Rules + ML model",
+       "normal",
+       "0",
+       "10",
+       "40",
+       "0"
+      ],
+      [
+       "LLM agent alone",
+       "phishing",
+       "49",
+       "1",
+       "0",
+       "0"
+      ],
+      [
+       "LLM agent alone",
+       "normal",
+       "0",
+       "6",
+       "44",
+       "0"
+      ],
+      [
+       "LLM agent + guardrail (Sentinel)",
+       "phishing",
+       "49",
+       "1",
+       "0",
+       "0"
+      ],
+      [
+       "LLM agent + guardrail (Sentinel)",
+       "normal",
+       "0",
+       "12",
+       "38",
+       "0"
+      ]
+     ]
+    }
+   ],
+   "data": {
+    "router": {
+     "llm": {
+      "right": 40,
+      "total": 40
+     },
+     "keywords": {
+      "right": 23,
+      "total": 40
+     }
+    },
+    "rag": {
+     "first": {
+      "recall_at_1": 27,
+      "recall_at_2": 30,
+      "total": 30
+     },
+     "keywords_first": {
+      "recall_at_1": 16,
+      "recall_at_2": 21,
+      "total": 30
+     },
+     "unanswerable": [
+      {
+       "question": "How many vacation days do employees get per year?",
+       "first": "ai_cost_policy / Monthly budget",
+       "score_first": 0.5958
+      },
+      {
+       "question": "What is the laptop replacement policy?",
+       "first": "ai_cost_policy / Monthly budget",
+       "score_first": 0.5996
+      },
+      {
+       "question": "Which backup software do we use for the database?",
+       "first": "security_policy / Official domains",
+       "score_first": 0.5968
+      }
+     ]
+    },
+    "agent": {
+     "tried": 100,
+     "finished": 100,
+     "methods": {
+      "rules": {
+       "recall": {
+        "value": 0.92,
+        "low": 0.84,
+        "high": 0.98
+       },
+       "fpr": {
+        "value": 0.2,
+        "low": 0.1,
+        "high": 0.32
+       },
+       "precision": {
+        "value": 0.8214285714285714,
+        "low": 0.7413793103448276,
+        "high": 0.9038461538461539
+       },
+       "accuracy": {
+        "value": 0.86,
+        "low": 0.79,
+        "high": 0.92
+       },
+       "f1": {
+        "value": 0.8679245283018868,
+        "low": 0.8037341455273698,
+        "high": 0.9245283018867925
+       },
+       "roc_auc": {
+        "value": 0.86,
+        "low": 0.7899999999999999,
+        "high": 0.92
+       },
+       "pr_auc": {
+        "value": 0.7957142857142856,
+        "low": 0.7139344262295082,
+        "high": 0.8796153846153846
+       },
+       "tp": 46,
+       "fn": 4,
+       "fp": 10,
+       "tn": 40,
+       "seconds": 0.063005
+      },
+      "llm": {
+       "recall": {
+        "value": 1.0,
+        "low": 0.9286524008666412,
+        "high": 1.0
+       },
+       "fpr": {
+        "value": 0.12,
+        "low": 0.04,
+        "high": 0.22
+       },
+       "precision": {
+        "value": 0.8928571428571429,
+        "low": 0.819672131147541,
+        "high": 0.9615384615384616
+       },
+       "accuracy": {
+        "value": 0.94,
+        "low": 0.89,
+        "high": 0.98
+       },
+       "f1": {
+        "value": 0.9433962264150944,
+        "low": 0.9009009009009009,
+        "high": 0.9803921568627451
+       },
+       "roc_auc": {
+        "value": 0.94,
+        "low": 0.89,
+        "high": 0.98
+       },
+       "pr_auc": {
+        "value": 0.8928571428571429,
+        "low": 0.819672131147541,
+        "high": 0.9615384615384616
+       },
+       "tp": 50,
+       "fn": 0,
+       "fp": 6,
+       "tn": 44,
+       "seconds": 6.312
+      },
+      "final": {
+       "recall": {
+        "value": 1.0,
+        "low": 0.9286524008666412,
+        "high": 1.0
+       },
+       "fpr": {
+        "value": 0.24,
+        "low": 0.14,
+        "high": 0.36
+       },
+       "precision": {
+        "value": 0.8064516129032258,
+        "low": 0.7352941176470589,
+        "high": 0.8771929824561403
+       },
+       "accuracy": {
+        "value": 0.88,
+        "low": 0.82,
+        "high": 0.93
+       },
+       "f1": {
+        "value": 0.8928571428571429,
+        "low": 0.847457627118644,
+        "high": 0.9345794392523364
+       },
+       "roc_auc": {
+        "value": 0.88,
+        "low": 0.8200000000000001,
+        "high": 0.9299999999999999
+       },
+       "pr_auc": {
+        "value": 0.8064516129032258,
+        "low": 0.7352941176470589,
+        "high": 0.8771929824561403
+       },
+       "tp": 50,
+       "fn": 0,
+       "fp": 12,
+       "tn": 38,
+       "seconds": 6.312
+      }
+     },
+     "mcnemar": {
+      "llm_phishing": {
+       "only_first": 4,
+       "only_second": 0,
+       "p_value": 0.125
+      },
+      "llm_normal": {
+       "only_first": 6,
+       "only_second": 2,
+       "p_value": 0.2890625
+      },
+      "final_phishing": {
+       "only_first": 4,
+       "only_second": 0,
+       "p_value": 0.125
+      },
+      "final_normal": {
+       "only_first": 0,
+       "only_second": 2,
+       "p_value": 0.5
+      }
+     }
+    }
    }
   }
  ]
