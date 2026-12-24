@@ -1,0 +1,43 @@
+id,text,agent,language,tricky,note
+1,I got an email from 'IT Support' asking me to confirm my password on a web page. Is it real?,phishing,en,0,
+2,"Subject: Your parcel is waiting
+
+Pay a 2 USD fee here to release it: http://track-parcel.top/pay",phishing,en,0,
+3,Someone who says he is our CEO wrote to me and wants me to buy gift cards today and keep it secret.,phishing,en,1,no word like email or link
+4,The sender looks like Microsoft but the address ends in micros0ft-help.com. Should I open the attachment?,phishing,en,0,
+5,A supplier wrote that their bank account changed and we must send this month's invoice payment to the new one.,phishing,en,1,"talks about an invoice and money, but it is a fraud attempt"
+6,وصلني ايميل بيقول إن حسابي هيتقفل ولازم أدخل الباسورد من اللينك ده,phishing,ar,0,
+7,جاتلي رسالة من البنك بتطلب رقم الكارت وكود التفعيل، أرد عليها؟,phishing,ar,0,
+8,واحد باعتلي ملف مضغوط وبيقول إنه فاتورة، بس أنا ما طلبتش حاجة منه,phishing,ar,1,"mentions an invoice, but it is a suspicious file"
+9,المدير بعتلي من عنوان غريب وعايزني أحول مبلغ بسرعة ومقولش لحد,phishing,ar,1,"money, but it is a boss impersonation"
+10,Customer service of our 'hosting company' says the server will be deleted unless I log in through their page tonight.,phishing,en,1,"mentions customer, server and log in"
+11,The website has been down for ten minutes and nobody can open it.,incident,en,0,
+12,There are thousands of failed SSH logins from the same IP address since midnight.,incident,en,0,
+13,Our API returns error 500 for most requests after the last deployment.,incident,en,0,
+14,An unknown user logged in to the production machine at 3 am and created a new account.,incident,en,1,no word like server or attack
+15,The mail server stopped answering and its disk is full.,incident,en,1,"mail server: a machine problem, not a suspicious email"
+16,السيرفر واقع ومحدش عارف يدخل على النظام,incident,ar,0,
+17,الموقع بطيء جدا من الصبح والصفحات بتطلع خطأ,incident,ar,0,
+18,في حد بيجرب باسوردات كتير على جهاز الإنتاج من بره مصر,incident,ar,1,"passwords, but it is a brute-force attack"
+19,قاعدة البيانات مش بترد والتطبيق كله متوقف,incident,ar,1,no word like server or website
+20,Customers can't pay because the checkout service crashes every few minutes.,incident,en,1,"mentions customers and paying, but a service is crashing"
+21,Our OpenAI bill doubled this month. Why?,cost,en,0,
+22,How much of the AI budget have we used so far?,cost,en,0,
+23,Can we move the chatbot to a cheaper model without going over budget?,cost,en,0,
+24,The assistant sends huge prompts with every request and we pay for all those tokens.,cost,en,0,
+25,"Which feature uses the most GPT-4o, and is it worth it?",cost,en,1,no word like cost or budget
+26,فاتورة الذكاء الاصطناعي زادت أوي الشهر ده، عايز أعرف السبب,cost,ar,0,
+27,احنا صرفنا كام من ميزانية الموديلات لحد دلوقتي؟,cost,ar,0,
+28,ينفع نستخدم موديل أصغر عشان نوفر؟,cost,ar,1,no word like cost or budget
+29,Finance sent me an email asking why cloud AI spending is above the plan.,cost,en,1,"mentions an email, but asks about spending"
+30,استهلاك التوكنز في خدمة العملاء عالي جدا ومحتاجين نقلله,cost,ar,1,"mentions customers, but asks about token use"
+31,What do people complain about most in our product reviews?,voc,en,0,
+32,Our average rating dropped from 4.5 to 3.8 stars this month.,voc,en,0,
+33,Summarize the feedback we got after the last sale.,voc,en,0,
+34,Many buyers say the headphones stop working after one week.,voc,en,1,"a product fault, not a server fault"
+35,Shoppers write that delivery is slow and the box arrives broken.,voc,en,1,"""slow"", but it is about delivery"
+36,العملاء بيشتكوا من إيه أكتر حاجة؟,voc,ar,0,
+37,عايز ملخص لتقييمات المنتجات الجديدة,voc,ar,0,
+38,ناس كتير كاتبة إن المنتج مقلد وما ينصحوش بيه,voc,ar,1,no word like customer or review
+39,الناس بتقول السعر غالي على الجودة دي,voc,ar,1,"the price of a product, not AI spending"
+40,People say our prices are too high compared to other shops.,voc,en,1,"prices, but it is customer opinion"

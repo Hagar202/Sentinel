@@ -1,0 +1,34 @@
+id,document,section,question
+1,security_policy,Reporting suspicious email,Where should I forward a strange email that I received?
+2,security_policy,Reporting suspicious email,May I answer the sender while I wait for the security team?
+3,security_policy,Payments and wire transfers,Is an email enough to change a supplier's bank details?
+4,security_policy,Payments and wire transfers,The CEO wrote asking for gift cards. Is that normal here?
+5,security_policy,Passwords and login,Would the help desk ever ask me for my one-time code?
+6,security_policy,Passwords and login,What is the real address of the page where I sign in to my mailbox?
+7,security_policy,Official domains,Which domain do genuine company messages come from?
+8,security_policy,Official domains,Is a message from sentinel-demo.co one of ours?
+9,security_policy,Response to confirmed phishing,An employee typed their credentials into a fake page. What do we do next?
+10,security_policy,Response to confirmed phishing,Who approves blocking a sender at the mail gateway?
+11,incident_runbook,Severity levels,When is a problem called Critical and when only a Warning?
+12,incident_runbook,Severity levels,Errors are high but the service still works. How serious is that?
+13,incident_runbook,SSH brute-force attack,One IP keeps guessing usernames like root and admin. What are the first steps?
+14,incident_runbook,SSH brute-force attack,Who must agree before we block an address on the firewall?
+15,incident_runbook,Attacker logged in,A hacker got into a machine with a valid account. What now?
+16,incident_runbook,Attacker logged in,Should we delete the logs of a compromised server?
+17,incident_runbook,Web server error storm,The web log suddenly shows hundreds of errors in one minute. What should we check?
+18,incident_runbook,Web server error storm,Can I roll back the last deployment on my own?
+19,incident_runbook,Communication,What should a status update to the team contain?
+20,incident_runbook,Communication,How do I tell colleagues about an ongoing outage?
+21,ai_cost_policy,Monthly budget,At what percentage of the AI budget do we get a warning?
+22,ai_cost_policy,Monthly budget,What happens when a team spends more than its AI budget?
+23,ai_cost_policy,Choosing a model,Which kind of model should we use for yes/no answers?
+24,ai_cost_policy,Choosing a model,What is needed before we switch a feature to another model?
+25,ai_cost_policy,Long prompts,"Our prompts have 6,000 tokens each. What should we do?"
+26,ai_cost_policy,Long prompts,Who has to approve turning on caching?
+27,ai_cost_policy,Spending limits,Does every API key need a cap on its spending?
+28,ai_cost_policy,Spending limits,Who can raise the limit of an API key?
+29,ai_cost_policy,Reports,What goes into the cost summary for the CTO?
+30,ai_cost_policy,Reports,Which numbers should I send to the CTO about our AI use?
+31,none,,How many vacation days do employees get per year?
+32,none,,What is the laptop replacement policy?
+33,none,,Which backup software do we use for the database?
