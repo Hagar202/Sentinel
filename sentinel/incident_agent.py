@@ -38,7 +38,7 @@ def read_ssh_log(path=SSH_LOG):
             rows.append({"time": time, "event": "successful login", "user": m.group(1), "ip": m.group(2)})
         elif m := re.search(r"\[" + IP + r"\] failed - POSSIBLE BREAK-IN ATTEMPT", line):
             rows.append({"time": time, "event": "break-in warning", "user": "", "ip": m.group(1)})
-    table = pd.DataFrame(rows)
+    table = pd.DataFrame(rows, columns=["time", "event", "user", "ip"], dtype=str)   # a quiet log has no rows: keep the columns
     table["minute"] = table["time"].str[:12]                  # "Dec 10 06:55"
     return table
 
@@ -49,7 +49,7 @@ def read_web_log(path=WEB_LOG):
     for line in open(path, encoding="utf-8", errors="replace"):
         if m := re.match(r"\[(\w+ \w+ \d+ [\d:]+) \d+\] \[(\w+)\] (.*)", line):
             rows.append({"time": m.group(1), "level": m.group(2), "message": m.group(3).strip()})
-    table = pd.DataFrame(rows)
+    table = pd.DataFrame(rows, columns=["time", "level", "message"], dtype=str)
     table["minute"] = table["time"].str[:16]                  # "Sun Dec 04 04:47"
     return table
 
